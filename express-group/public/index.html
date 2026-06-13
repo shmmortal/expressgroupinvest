@@ -1,0 +1,2401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Express-Group Investment</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #0b0e14;
+    --navy-2: #111722;
+    --navy-3: #161d2c;
+    --navy-4: #1c2438;
+    --blue: #3b82f6;
+    --blue-dark: #2563eb;
+    --blue-glow: rgba(59,130,246,0.15);
+    --blue-border: rgba(59,130,246,0.3);
+    --white: #ffffff;
+    --gray: #94a3b8;
+    --gray-2: #64748b;
+    --green: #10b981;
+    --gold: #f59e0b;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --border: rgba(255,255,255,0.06);
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--navy); color: var(--text); font-family: var(--font-body); font-size: 15px; line-height: 1.6; overflow-x: hidden; }
+
+  /* UTILS */
+  .hidden { display: none !important; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .text-blue { color: var(--blue); }
+  .text-green { color: var(--green); }
+  .text-gold { color: var(--gold); }
+  .text-gray { color: var(--gray); }
+  .text-red { color: var(--red); }
+  .fw-600 { font-weight: 600; }
+  .fw-700 { font-weight: 700; }
+  .small { font-size: 13px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--navy-2); }
+  ::-webkit-scrollbar-thumb { background: var(--navy-4); border-radius: 3px; }
+
+  /* TOAST */
+  #toast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast-msg { background: var(--navy-3); border: 1px solid var(--border); border-left: 3px solid var(--blue); color: var(--text); padding: 12px 18px; border-radius: 8px; font-size: 14px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); animation: slideIn .3s ease; max-width: 300px; }
+  .toast-msg.success { border-left-color: var(--green); }
+  .toast-msg.error { border-left-color: var(--red); }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px); }
+  .modal-box { background: var(--navy-2); border: 1px solid var(--blue-border); border-radius: 16px; padding: 32px; width: 100%; max-width: 460px; position: relative; }
+  .modal-box h2 { font-family: var(--font-display); font-size: 22px; margin-bottom: 20px; }
+  .modal-close { position: absolute; top: 16px; right: 20px; background: none; border: none; color: var(--gray); font-size: 22px; cursor: pointer; }
+  .modal-close:hover { color: var(--white); }
+
+  /* FORMS */
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; color: var(--gray); margin-bottom: 6px; font-weight: 500; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; background: var(--navy-3); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); padding: 11px 14px; font-family: var(--font-body); font-size: 14px;
+    outline: none; transition: border .2s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--blue); }
+  .form-group textarea { resize: vertical; min-height: 100px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 24px; border-radius: 8px; font-family: var(--font-body); font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all .2s; text-decoration: none; }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: var(--blue-dark); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(59,130,246,0.35); }
+  .btn-outline { background: transparent; color: var(--blue); border: 1px solid var(--blue-border); }
+  .btn-outline:hover { background: var(--blue-glow); }
+  .btn-ghost { background: transparent; color: var(--gray); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--white); border-color: rgba(255,255,255,0.15); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-block { width: 100%; }
+  .btn-sm { padding: 7px 14px; font-size: 13px; }
+
+  /* ===================== NAV ===================== */
+  #public-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(11,14,20,0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 40px; height: 64px;
+  }
+  .nav-logo { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--white); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .nav-logo span { color: var(--blue); }
+  .logo-icon { width: 32px; height: 32px; background: var(--blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .nav-links { display: flex; align-items: center; gap: 8px; }
+  .nav-links a { color: var(--gray); font-size: 14px; font-weight: 500; text-decoration: none; padding: 6px 12px; border-radius: 6px; transition: color .2s; cursor: pointer; }
+  .nav-links a:hover { color: var(--white); }
+  .nav-actions { display: flex; gap: 10px; }
+  .hamburger { display: none; background: none; border: none; color: var(--white); font-size: 22px; cursor: pointer; }
+  .mobile-menu { display: none; position: fixed; top: 64px; left: 0; right: 0; background: var(--navy-2); border-bottom: 1px solid var(--border); padding: 16px 24px; z-index: 99; flex-direction: column; gap: 8px; }
+  .mobile-menu a { color: var(--gray); font-size: 15px; font-weight: 500; text-decoration: none; padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .mobile-menu a:last-child { border-bottom: none; }
+  @media (max-width: 768px) {
+    #public-nav { padding: 0 20px; }
+    .nav-links, .nav-actions { display: none; }
+    .hamburger { display: block; }
+    .mobile-menu.open { display: flex; }
+  }
+
+  /* ===================== PAGES ===================== */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ===================== HOME ===================== */
+  #home-page { padding-top: 64px; }
+
+  /* HERO SLIDER */
+  .hero { position: relative; min-height: 90vh; display: flex; align-items: center; overflow: hidden; }
+  .hero-slides { position: absolute; inset: 0; }
+  .hero-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1s ease; }
+  .hero-slide.active { opacity: 1; }
+  .hero-slide-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+  .hero-slide-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(11,14,20,0.92) 0%, rgba(11,14,20,0.6) 100%); }
+  .hero-slide-1 .hero-slide-bg { background: linear-gradient(135deg, #0b0e14 0%, #0d1829 50%, #0b1020 100%); }
+  .hero-slide-2 .hero-slide-bg { background: linear-gradient(135deg, #0b0e14 0%, #0e1a2e 50%, #0b0e14 100%); }
+  .hero-slide-3 .hero-slide-bg { background: linear-gradient(135deg, #0b0e14 0%, #111827 50%, #0b0e14 100%); }
+  .hero-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px); background-size: 60px 60px; }
+  .hero-content { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 0 40px; width: 100%; }
+  .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: var(--blue-glow); border: 1px solid var(--blue-border); border-radius: 100px; padding: 6px 14px; font-size: 12px; font-weight: 600; color: var(--blue); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 24px; }
+  .hero-eyebrow::before { content: ''; width: 6px; height: 6px; background: var(--blue); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.5)} }
+  .hero-title { font-family: var(--font-display); font-size: clamp(36px, 5vw, 68px); font-weight: 700; line-height: 1.1; margin-bottom: 20px; color: var(--white); }
+  .hero-title .accent { color: var(--blue); }
+  .hero-desc { font-size: clamp(15px, 2vw, 18px); color: var(--gray); max-width: 560px; margin-bottom: 36px; }
+  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero-stats { display: flex; gap: 40px; margin-top: 60px; flex-wrap: wrap; }
+  .hero-stat { }
+  .hero-stat-val { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--white); }
+  .hero-stat-label { font-size: 13px; color: var(--gray); }
+  .hero-dots { position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 2; }
+  .hero-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); cursor: pointer; transition: all .3s; border: none; }
+  .hero-dot.active { background: var(--blue); width: 24px; border-radius: 4px; }
+  @media (max-width: 768px) { .hero-content { padding: 0 20px; } .hero-stats { gap: 24px; } }
+
+  /* TICKER */
+  .ticker-bar { background: var(--navy-3); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden; padding: 10px 0; }
+  .ticker-track { display: flex; gap: 40px; animation: ticker 30s linear infinite; white-space: nowrap; }
+  .ticker-track:hover { animation-play-state: paused; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .ticker-item { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; }
+  .ticker-name { color: var(--gray); }
+  .ticker-price { color: var(--white); font-weight: 600; }
+  .ticker-change { font-size: 12px; padding: 2px 6px; border-radius: 4px; }
+  .ticker-change.up { background: rgba(16,185,129,0.1); color: var(--green); }
+  .ticker-change.down { background: rgba(239,68,68,0.1); color: var(--red); }
+
+  /* SECTIONS */
+  .section { padding: 80px 40px; max-width: 1200px; margin: 0 auto; }
+  .section-full { padding: 80px 0; }
+  .section-inner { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+  @media (max-width: 768px) { .section { padding: 60px 20px; } .section-inner { padding: 0 20px; } }
+  .section-eyebrow { font-size: 12px; font-weight: 600; color: var(--blue); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 12px; }
+  .section-title { font-family: var(--font-display); font-size: clamp(28px, 4vw, 42px); font-weight: 700; color: var(--white); margin-bottom: 16px; }
+  .section-desc { color: var(--gray); font-size: 16px; max-width: 560px; }
+
+  /* MARKET WIDGET */
+  .market-section { background: var(--navy-2); }
+  .market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 40px; }
+  .market-card { background: var(--navy-3); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: border-color .2s, transform .2s; cursor: default; }
+  .market-card:hover { border-color: var(--blue-border); transform: translateY(-2px); }
+  .market-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .market-coin { display: flex; align-items: center; gap: 10px; }
+  .coin-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; }
+  .coin-name { font-weight: 600; font-size: 14px; }
+  .coin-sym { font-size: 12px; color: var(--gray); }
+  .market-price { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+  .market-change { font-size: 13px; }
+  .market-vol { font-size: 12px; color: var(--gray); margin-top: 8px; }
+  .loading-coins { text-align: center; padding: 40px; color: var(--gray); }
+
+  /* PLANS */
+  .plans-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; }
+  @media (max-width: 900px) { .plans-grid { grid-template-columns: 1fr; max-width: 400px; margin-left: auto; margin-right: auto; } }
+  .plan-card { background: var(--navy-2); border: 1px solid var(--border); border-radius: 16px; padding: 32px; position: relative; transition: all .3s; }
+  .plan-card.featured { border-color: var(--blue); background: linear-gradient(135deg, var(--navy-2), rgba(59,130,246,0.05)); }
+  .plan-card:hover { transform: translateY(-4px); box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+  .plan-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--blue); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 4px 14px; border-radius: 100px; white-space: nowrap; }
+  .plan-tier { font-size: 12px; font-weight: 600; color: var(--blue); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+  .plan-name { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+  .plan-roi { font-size: 42px; font-weight: 800; font-family: var(--font-display); color: var(--white); line-height: 1; margin: 20px 0 4px; }
+  .plan-roi span { font-size: 18px; color: var(--gray); font-weight: 400; }
+  .plan-duration { font-size: 14px; color: var(--gray); margin-bottom: 24px; }
+  .plan-range { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 20px; }
+  .plan-features { list-style: none; margin-bottom: 28px; display: flex; flex-direction: column; gap: 10px; }
+  .plan-features li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--gray); }
+  .plan-features li::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; }
+
+  /* ABOUT */
+  .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; margin-top: 48px; }
+  @media (max-width: 768px) { .about-grid { grid-template-columns: 1fr; gap: 40px; } }
+  .about-visual { background: var(--navy-2); border: 1px solid var(--border); border-radius: 20px; padding: 40px; }
+  .about-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .about-stat { background: var(--navy-3); border-radius: 12px; padding: 20px; text-align: center; }
+  .about-stat-val { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--blue); }
+  .about-stat-label { font-size: 13px; color: var(--gray); margin-top: 4px; }
+  .mission-block { background: var(--blue-glow); border: 1px solid var(--blue-border); border-radius: 12px; padding: 20px; margin-top: 24px; }
+  .mission-block p { color: var(--text); font-size: 15px; line-height: 1.7; font-style: italic; }
+
+  /* TEAM */
+  .team-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; }
+  @media (max-width: 768px) { .team-grid { grid-template-columns: 1fr; } }
+  .team-card { background: var(--navy-2); border: 1px solid var(--border); border-radius: 16px; padding: 28px; text-align: center; }
+  .team-avatar { width: 80px; height: 80px; border-radius: 50%; background: var(--navy-4); border: 2px solid var(--blue-border); display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 16px; }
+  .team-name { font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--white); margin-bottom: 4px; }
+  .team-role { font-size: 13px; color: var(--blue); margin-bottom: 12px; }
+  .team-bio { font-size: 13px; color: var(--gray); line-height: 1.6; }
+
+  /* HOW IT WORKS */
+  .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 48px; }
+  @media (max-width: 900px) { .steps-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 500px) { .steps-grid { grid-template-columns: 1fr; } }
+  .step-card { text-align: center; }
+  .step-num { width: 52px; height: 52px; border-radius: 50%; background: var(--blue-glow); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--blue); margin: 0 auto 16px; }
+  .step-title { font-weight: 600; color: var(--white); margin-bottom: 8px; }
+  .step-desc { font-size: 13px; color: var(--gray); }
+
+  /* CONTACT */
+  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start; margin-top: 48px; }
+  @media (max-width: 768px) { .contact-grid { grid-template-columns: 1fr; } }
+  .contact-info-block { display: flex; flex-direction: column; gap: 20px; }
+  .contact-item { display: flex; gap: 16px; align-items: flex-start; }
+  .contact-icon { width: 40px; height: 40px; background: var(--blue-glow); border: 1px solid var(--blue-border); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .contact-item-title { font-weight: 600; color: var(--white); margin-bottom: 4px; font-size: 15px; }
+  .contact-item-val { font-size: 14px; color: var(--gray); }
+  .contact-form-box { background: var(--navy-2); border: 1px solid var(--border); border-radius: 16px; padding: 32px; }
+
+  /* FOOTER */
+  footer { background: var(--navy-2); border-top: 1px solid var(--border); padding: 60px 40px 30px; }
+  .footer-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+  @media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 500px) { .footer-grid { grid-template-columns: 1fr; } }
+  .footer-brand p { font-size: 14px; color: var(--gray); margin-top: 12px; line-height: 1.7; max-width: 280px; }
+  .footer-col h4 { font-size: 13px; font-weight: 600; color: var(--white); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 16px; }
+  .footer-col a { display: block; font-size: 14px; color: var(--gray); text-decoration: none; margin-bottom: 10px; cursor: pointer; transition: color .2s; }
+  .footer-col a:hover { color: var(--blue); }
+  .footer-bottom { max-width: 1200px; margin: 0 auto; border-top: 1px solid var(--border); padding-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .footer-bottom p { font-size: 13px; color: var(--gray); }
+  .disclaimer { font-size: 12px; color: var(--gray-2); margin-top: 20px; text-align: center; max-width: 1200px; margin: 20px auto 0; line-height: 1.6; }
+
+  /* ===================== AUTH PAGES ===================== */
+  .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 80px 20px 40px; background: var(--navy); position: relative; overflow: hidden; }
+  .auth-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 50%, rgba(59,130,246,0.06) 0%, transparent 70%); pointer-events: none; }
+  .auth-card { background: var(--navy-2); border: 1px solid var(--border); border-radius: 20px; padding: 40px; width: 100%; max-width: 440px; position: relative; z-index: 1; }
+  .auth-logo { text-align: center; margin-bottom: 28px; }
+  .auth-logo .nav-logo { justify-content: center; }
+  .auth-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--white); text-align: center; margin-bottom: 8px; }
+  .auth-sub { text-align: center; font-size: 14px; color: var(--gray); margin-bottom: 28px; }
+  .auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+  .auth-divider hr { flex: 1; border: none; border-top: 1px solid var(--border); }
+  .auth-divider span { font-size: 12px; color: var(--gray); }
+  .auth-switch { text-align: center; margin-top: 20px; font-size: 14px; color: var(--gray); }
+  .auth-switch a { color: var(--blue); text-decoration: none; font-weight: 500; cursor: pointer; }
+  .referral-banner { background: var(--blue-glow); border: 1px solid var(--blue-border); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--blue); margin-bottom: 16px; text-align: center; }
+  .error-msg { color: var(--red); font-size: 13px; margin-top: 4px; display: none; }
+  .error-msg.show { display: block; }
+
+  /* ===================== DASHBOARD ===================== */
+  #dashboard-page { display: none; }
+  #dashboard-page.active { display: flex; min-height: 100vh; }
+  .sidebar { width: 240px; background: var(--navy-2); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 50; transition: transform .3s; }
+  .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+  .sidebar-section { padding: 8px 16px 4px; font-size: 11px; font-weight: 600; color: var(--gray-2); letter-spacing: .1em; text-transform: uppercase; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 20px; font-size: 14px; font-weight: 500; color: var(--gray); cursor: pointer; transition: all .2s; position: relative; margin: 1px 8px; border-radius: 8px; }
+  .nav-item:hover { color: var(--white); background: rgba(255,255,255,0.04); }
+  .nav-item.active { color: var(--white); background: var(--blue-glow); }
+  .nav-item.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 20px; background: var(--blue); border-radius: 0 2px 2px 0; margin-left: -8px; }
+  .nav-item-icon { width: 18px; text-align: center; font-size: 16px; }
+  .nav-badge { margin-left: auto; background: var(--blue); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; }
+  .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); }
+  .sidebar-user { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .user-name { font-size: 14px; font-weight: 600; color: var(--white); }
+  .user-plan { font-size: 12px; color: var(--blue); }
+  .dash-main { flex: 1; margin-left: 240px; background: var(--navy); min-height: 100vh; }
+  .dash-header { background: var(--navy-2); border-bottom: 1px solid var(--border); padding: 0 28px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 40; }
+  .dash-header-left { display: flex; align-items: center; gap: 12px; }
+  .sidebar-toggle { display: none; background: none; border: none; color: var(--white); font-size: 20px; cursor: pointer; }
+  .dash-title { font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--white); }
+  .dash-content { padding: 24px 28px; }
+  .dash-panel { display: none; }
+  .dash-panel.active { display: block; }
+
+  /* OVERVIEW CARDS */
+  .overview-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 1100px) { .overview-cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .overview-cards { grid-template-columns: 1fr; } }
+  .ov-card { background: var(--navy-2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .ov-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .ov-label { font-size: 13px; color: var(--gray); font-weight: 500; }
+  .ov-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .ov-value { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+  .ov-sub { font-size: 12px; color: var(--gray); }
+  .ov-change { font-size: 12px; font-weight: 600; }
+  .ov-change.up { color: var(--green); }
+  .ov-change.down { color: var(--red); }
+
+  /* CHART */
+  .chart-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 900px) { .chart-row { grid-template-columns: 1fr; } }
+  .dash-card { background: var(--navy-2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .dash-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .dash-card-title { font-size: 15px; font-weight: 600; color: var(--white); }
+  .dash-card-sub { font-size: 13px; color: var(--gray); }
+
+  /* PLAN STATUS */
+  .plan-status-card { background: linear-gradient(135deg, var(--navy-2) 0%, rgba(59,130,246,0.08) 100%); border: 1px solid var(--blue-border); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+  .plan-status-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  .plan-progress { margin-top: 16px; }
+  .progress-bar { height: 6px; background: var(--navy-4); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; background: var(--blue); border-radius: 3px; transition: width 1s ease; }
+  .countdown-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+  .countdown-box { background: var(--navy-3); border-radius: 8px; padding: 10px; text-align: center; }
+  .countdown-val { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--white); }
+  .countdown-label { font-size: 11px; color: var(--gray); }
+
+  /* TABLE */
+  .dash-table { width: 100%; border-collapse: collapse; }
+  .dash-table th { font-size: 12px; font-weight: 600; color: var(--gray-2); letter-spacing: .06em; text-transform: uppercase; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  .dash-table td { padding: 13px 14px; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .dash-table tr:last-child td { border-bottom: none; }
+  .dash-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 100px; font-size: 12px; font-weight: 600; }
+  .status-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+  .status-badge.active { background: rgba(16,185,129,0.1); color: var(--green); }
+  .status-badge.active::before { background: var(--green); }
+  .status-badge.pending { background: rgba(245,158,11,0.1); color: var(--gold); }
+  .status-badge.pending::before { background: var(--gold); }
+  .status-badge.completed { background: rgba(100,116,139,0.1); color: var(--gray); }
+  .status-badge.completed::before { background: var(--gray); }
+  .status-badge.approved { background: rgba(16,185,129,0.1); color: var(--green); }
+  .status-badge.approved::before { background: var(--green); }
+  .status-badge.rejected { background: rgba(239,68,68,0.1); color: var(--red); }
+  .status-badge.rejected::before { background: var(--red); }
+
+  /* DEPOSIT MODAL STEPS */
+  .deposit-steps { display: flex; gap: 0; margin-bottom: 24px; }
+  .dep-step { flex: 1; text-align: center; padding: 10px; border-bottom: 2px solid var(--border); font-size: 13px; color: var(--gray); }
+  .dep-step.active { border-color: var(--blue); color: var(--blue); font-weight: 600; }
+  .dep-step.done { border-color: var(--green); color: var(--green); }
+  .crypto-address-box { background: var(--navy-3); border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-family: monospace; font-size: 13px; word-break: break-all; color: var(--text); position: relative; }
+  .copy-btn { position: absolute; top: 8px; right: 8px; background: var(--navy-4); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 12px; color: var(--gray); cursor: pointer; }
+  .copy-btn:hover { color: var(--white); }
+  .qr-placeholder { width: 140px; height: 140px; background: var(--navy-3); border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: center; margin: 16px auto; font-size: 40px; }
+
+  /* REFERRAL */
+  .referral-card { background: linear-gradient(135deg, #0f2040 0%, #0b0e14 100%); border: 1px solid var(--blue-border); border-radius: 12px; padding: 24px; }
+  .ref-link-box { display: flex; gap: 8px; margin-top: 16px; }
+  .ref-link-input { flex: 1; background: var(--navy-3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 13px; font-family: monospace; outline: none; }
+
+  /* PROFILE */
+  .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .profile-grid { grid-template-columns: 1fr; } }
+
+  /* ===================== ADMIN ===================== */
+  #admin-page { display: none; }
+  #admin-page.active { display: flex; min-height: 100vh; }
+  .admin-sidebar { width: 220px; background: #080b10; border-right: 1px solid var(--border); position: fixed; top: 0; bottom: 0; left: 0; }
+  .admin-sidebar-logo { padding: 20px; border-bottom: 1px solid var(--border); }
+  .admin-badge { font-size: 10px; font-weight: 700; background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); padding: 2px 8px; border-radius: 4px; margin-left: 8px; }
+  .admin-main { flex: 1; margin-left: 220px; background: var(--navy); }
+  .admin-header { background: #080b10; border-bottom: 1px solid var(--border); padding: 0 28px; height: 56px; display: flex; align-items: center; justify-content: space-between; }
+  .admin-content { padding: 24px 28px; }
+  .admin-overview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 1000px) { .admin-overview { grid-template-columns: repeat(2, 1fr); } }
+  .admin-card { background: var(--navy-2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .admin-tabs { display: flex; gap: 4px; background: var(--navy-2); border: 1px solid var(--border); border-radius: 10px; padding: 4px; margin-bottom: 20px; }
+  .admin-tab { padding: 8px 16px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--gray); cursor: pointer; border: none; background: none; transition: all .2s; }
+  .admin-tab.active { background: var(--blue); color: #fff; }
+  .admin-panel { display: none; }
+  .admin-panel.active { display: block; }
+  .admin-login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+  .table-wrap { overflow-x: auto; }
+
+  /* WITHDRAW QUEUE */
+  .action-btns { display: flex; gap: 6px; }
+
+  /* MOBILE SIDEBAR */
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .dash-main { margin-left: 0; }
+    .sidebar-toggle { display: block; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 49; }
+    .sidebar-overlay.show { display: block; }
+    .dash-content { padding: 20px 16px; }
+    .dash-header { padding: 0 16px; }
+    .overview-cards { grid-template-columns: 1fr 1fr; }
+    .chart-row { grid-template-columns: 1fr; }
+    .admin-main { margin-left: 0; }
+    .admin-sidebar { display: none; }
+    .admin-content { padding: 16px; }
+    .admin-overview { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- SIDEBAR OVERLAY (mobile) -->
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- ==================== PUBLIC NAV ==================== -->
+<nav id="public-nav">
+  <div class="nav-logo" onclick="showPage('home')">
+    <div class="logo-icon">💹</div>
+    Express<span>-Group</span>
+  </div>
+  <div class="nav-links">
+    <a onclick="showPage('home')">Home</a>
+    <a onclick="scrollToSection('plans-section')">Plans</a>
+    <a onclick="scrollToSection('about-section')">About</a>
+    <a onclick="scrollToSection('market-section')">Markets</a>
+    <a onclick="scrollToSection('contact-section')">Contact</a>
+  </div>
+  <div class="nav-actions">
+    <button class="btn btn-ghost btn-sm" onclick="showPage('login')">Sign In</button>
+    <button class="btn btn-primary btn-sm" onclick="showPage('register')">Get Started</button>
+  </div>
+  <button class="hamburger" onclick="toggleMobileMenu()">☰</button>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobile-menu">
+  <a onclick="showPage('home');closeMobileMenu()">Home</a>
+  <a onclick="scrollToSection('plans-section');closeMobileMenu()">Investment Plans</a>
+  <a onclick="scrollToSection('about-section');closeMobileMenu()">About Us</a>
+  <a onclick="scrollToSection('market-section');closeMobileMenu()">Live Markets</a>
+  <a onclick="scrollToSection('contact-section');closeMobileMenu()">Contact</a>
+  <a onclick="showPage('login');closeMobileMenu()">Sign In</a>
+  <a onclick="showPage('register');closeMobileMenu()" style="color:var(--blue)">Get Started →</a>
+</div>
+
+<!-- ==================== HOME PAGE ==================== -->
+<div id="home-page" class="page active">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-slides">
+      <div class="hero-slide active hero-slide-1">
+        <div class="hero-slide-bg"></div>
+      </div>
+      <div class="hero-slide hero-slide-2">
+        <div class="hero-slide-bg"></div>
+      </div>
+      <div class="hero-slide hero-slide-3">
+        <div class="hero-slide-bg"></div>
+      </div>
+    </div>
+    <div class="hero-grid"></div>
+    <div class="hero-content">
+      <div class="hero-eyebrow" id="hero-eyebrow">Regulated Investment Platform</div>
+      <h1 class="hero-title" id="hero-title">Grow Your Wealth with<br><span class="accent">Expert-Driven</span> Returns</h1>
+      <p class="hero-desc" id="hero-desc">Express-Group Investment offers structured daily returns with transparent plans, secure custody, and real-time portfolio tracking — designed for the modern investor.</p>
+      <div class="hero-ctas">
+        <button class="btn btn-primary" onclick="showPage('register')">Start Investing</button>
+        <button class="btn btn-outline" onclick="scrollToSection('plans-section')">View Plans</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-val">$48.7M+</div>
+          <div class="hero-stat-label">Assets Under Management</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-val">12,400+</div>
+          <div class="hero-stat-label">Active Investors</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-val">99.8%</div>
+          <div class="hero-stat-label">Payout Accuracy</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-dots">
+      <button class="hero-dot active" onclick="goToSlide(0)"></button>
+      <button class="hero-dot" onclick="goToSlide(1)"></button>
+      <button class="hero-dot" onclick="goToSlide(2)"></button>
+    </div>
+  </div>
+
+  <!-- TICKER -->
+  <div class="ticker-bar">
+    <div class="ticker-track" id="ticker-track">
+      <div class="ticker-item"><span class="ticker-name">BTC</span><span class="ticker-price" id="t-btc">$--</span><span class="ticker-change up" id="tc-btc">--</span></div>
+      <div class="ticker-item"><span class="ticker-name">ETH</span><span class="ticker-price" id="t-eth">$--</span><span class="ticker-change up" id="tc-eth">--</span></div>
+      <div class="ticker-item"><span class="ticker-name">USDT</span><span class="ticker-price" id="t-usdt">$1.00</span><span class="ticker-change up">+0.00%</span></div>
+      <div class="ticker-item"><span class="ticker-name">BNB</span><span class="ticker-price" id="t-bnb">$--</span><span class="ticker-change up" id="tc-bnb">--</span></div>
+      <div class="ticker-item"><span class="ticker-name">SOL</span><span class="ticker-price" id="t-sol">$--</span><span class="ticker-change up" id="tc-sol">--</span></div>
+      <div class="ticker-item"><span class="ticker-name">XRP</span><span class="ticker-price" id="t-xrp">$--</span><span class="ticker-change up" id="tc-xrp">--</span></div>
+      <!-- duplicate for infinite loop -->
+      <div class="ticker-item"><span class="ticker-name">BTC</span><span class="ticker-price">Loading…</span></div>
+      <div class="ticker-item"><span class="ticker-name">ETH</span><span class="ticker-price">Loading…</span></div>
+      <div class="ticker-item"><span class="ticker-name">USDT</span><span class="ticker-price">$1.00</span></div>
+      <div class="ticker-item"><span class="ticker-name">BNB</span><span class="ticker-price">Loading…</span></div>
+      <div class="ticker-item"><span class="ticker-name">SOL</span><span class="ticker-price">Loading…</span></div>
+      <div class="ticker-item"><span class="ticker-name">XRP</span><span class="ticker-price">Loading…</span></div>
+    </div>
+  </div>
+
+  <!-- MARKET WIDGET -->
+  <div class="market-section section-full" id="market-section">
+    <div class="section-inner">
+      <div class="section-eyebrow">Live Markets</div>
+      <div class="section-title">Real-Time Crypto Prices</div>
+      <div class="section-desc">Track the assets powering your portfolio — updated live from global markets.</div>
+      <div class="market-grid" id="market-grid">
+        <div class="loading-coins">Fetching live prices…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="section">
+    <div class="section-eyebrow">How It Works</div>
+    <div class="section-title">Start Earning in 4 Simple Steps</div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <div class="step-title">Create Account</div>
+        <div class="step-desc">Register securely in under 2 minutes. Your identity stays protected with JWT authentication.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <div class="step-title">Choose a Plan</div>
+        <div class="step-desc">Select Basic, Core, or Premium based on your investment capacity and return goals.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <div class="step-title">Deposit Funds</div>
+        <div class="step-desc">Send crypto (BTC or USDT) to your dedicated wallet address. Deposits are confirmed within 30 minutes.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">4</div>
+        <div class="step-title">Earn Daily Returns</div>
+        <div class="step-desc">Your balance grows automatically each day for 10 days. Withdraw anytime after the lock-up period.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVESTMENT PLANS -->
+  <div class="section-full" style="background: var(--navy-2);" id="plans-section">
+    <div class="section-inner">
+      <div style="padding: 80px 0 0;">
+        <div class="section-eyebrow">Investment Plans</div>
+        <div class="section-title">Choose Your Growth Track</div>
+        <div class="section-desc">All plans feature a 10-day compounding cycle with daily interest credited to your balance.</div>
+        <div class="plans-grid" style="margin-bottom: 80px;">
+          <!-- Basic -->
+          <div class="plan-card">
+            <div class="plan-tier">Starter</div>
+            <div class="plan-name">Basic</div>
+            <div class="plan-roi">2.5%<span>/day</span></div>
+            <div class="plan-duration">10-Day Lock-up Period</div>
+            <div class="plan-range">$100 – $999</div>
+            <ul class="plan-features">
+              <li>25% Total Return on Investment</li>
+              <li>Daily interest auto-credited</li>
+              <li>BTC & USDT deposits accepted</li>
+              <li>10% referral bonus for you</li>
+              <li>24/7 support access</li>
+            </ul>
+            <button class="btn btn-outline btn-block" onclick="showPage('register')">Start with Basic</button>
+          </div>
+          <!-- Core (featured) -->
+          <div class="plan-card featured">
+            <div class="plan-badge">Most Popular</div>
+            <div class="plan-tier">Professional</div>
+            <div class="plan-name">Core</div>
+            <div class="plan-roi">3.5%<span>/day</span></div>
+            <div class="plan-duration">10-Day Lock-up Period</div>
+            <div class="plan-range">$1,000 – $4,999</div>
+            <ul class="plan-features">
+              <li>35% Total Return on Investment</li>
+              <li>Daily interest auto-credited</li>
+              <li>BTC & USDT deposits accepted</li>
+              <li>10% referral bonus for you</li>
+              <li>Priority withdrawals</li>
+              <li>Dedicated account manager</li>
+            </ul>
+            <button class="btn btn-primary btn-block" onclick="showPage('register')">Start with Core</button>
+          </div>
+          <!-- Premium -->
+          <div class="plan-card">
+            <div class="plan-tier">Elite</div>
+            <div class="plan-name">Premium</div>
+            <div class="plan-roi">5%<span>/day</span></div>
+            <div class="plan-duration">10-Day Lock-up Period</div>
+            <div class="plan-range">$5,000+</div>
+            <ul class="plan-features">
+              <li>50% Total Return on Investment</li>
+              <li>Daily interest auto-credited</li>
+              <li>BTC & USDT deposits accepted</li>
+              <li>10% referral bonus for you</li>
+              <li>Express withdrawal processing</li>
+              <li>VIP support & strategy calls</li>
+              <li>Compound reinvestment option</li>
+            </ul>
+            <button class="btn btn-outline btn-block" onclick="showPage('register')">Start with Premium</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="section" id="about-section">
+    <div class="section-eyebrow">About Us</div>
+    <div class="section-title">Built for Serious Investors</div>
+    <div class="about-grid">
+      <div>
+        <p style="color:var(--gray);line-height:1.8;margin-bottom:20px;">Express-Group Investment was founded in 2019 by a team of seasoned financial analysts, blockchain engineers, and portfolio managers with decades of combined experience across traditional finance and digital assets.</p>
+        <p style="color:var(--gray);line-height:1.8;margin-bottom:20px;">Our proprietary trading algorithms operate across spot, derivatives, and DeFi markets — generating consistent returns that are passed directly to our investors through structured daily interest programs.</p>
+        <div class="mission-block">
+          <p>"Our mission is to democratize access to institutional-grade investment strategies — giving every investor, regardless of size, the tools and returns previously reserved for hedge funds and family offices."</p>
+        </div>
+      </div>
+      <div class="about-visual">
+        <div class="about-stats">
+          <div class="about-stat">
+            <div class="about-stat-val">$48.7M+</div>
+            <div class="about-stat-label">Managed Capital</div>
+          </div>
+          <div class="about-stat">
+            <div class="about-stat-val">12,400+</div>
+            <div class="about-stat-label">Investors Globally</div>
+          </div>
+          <div class="about-stat">
+            <div class="about-stat-val">5 Years</div>
+            <div class="about-stat-label">Track Record</div>
+          </div>
+          <div class="about-stat">
+            <div class="about-stat-val">98.2%</div>
+            <div class="about-stat-label">Client Satisfaction</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEAM -->
+    <div style="margin-top:60px;">
+      <div class="section-eyebrow">Our Leadership</div>
+      <div class="section-title">The Team Behind Your Returns</div>
+      <div class="team-grid">
+        <div class="team-card">
+          <div class="team-avatar">👔</div>
+          <div class="team-name">Richard Caldwell</div>
+          <div class="team-role">Chief Executive Officer</div>
+          <div class="team-bio">Former Goldman Sachs VP with 18 years in asset management. Richard built Express-Group's core investment thesis and scaling strategy.</div>
+        </div>
+        <div class="team-card">
+          <div class="team-avatar">📊</div>
+          <div class="team-name">Dr. Amara Osei</div>
+          <div class="team-role">Chief Investment Officer</div>
+          <div class="team-bio">PhD in Financial Mathematics from MIT. Led quantitative strategy teams at Citadel and Bridgewater before joining Express-Group in 2020.</div>
+        </div>
+        <div class="team-card">
+          <div class="team-avatar">🔐</div>
+          <div class="team-name">Lucas Fernandez</div>
+          <div class="team-role">Chief Technology Officer</div>
+          <div class="team-bio">Blockchain infrastructure architect with a background in smart contract security. Designed the platform's custody and transaction verification systems.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT -->
+  <div class="section-full" style="background: var(--navy-2);" id="contact-section">
+    <div class="section-inner" style="padding-top: 80px; padding-bottom: 80px;">
+      <div class="section-eyebrow">Contact Us</div>
+      <div class="section-title">We're Here to Help</div>
+      <div class="contact-grid">
+        <div class="contact-info-block">
+          <div class="contact-item">
+            <div class="contact-icon">📧</div>
+            <div>
+              <div class="contact-item-title">Email Support</div>
+              <div class="contact-item-val">support@express-group.invest</div>
+            </div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon">💬</div>
+            <div>
+              <div class="contact-item-title">Live Chat</div>
+              <div class="contact-item-val">Available 24/7 via the chat widget below</div>
+            </div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon">🕐</div>
+            <div>
+              <div class="contact-item-title">Response Time</div>
+              <div class="contact-item-val">Typical response within 1–3 business hours</div>
+            </div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon">🌍</div>
+            <div>
+              <div class="contact-item-title">Headquarters</div>
+              <div class="contact-item-val">One Canada Square, Canary Wharf, London, E14 5AB</div>
+            </div>
+          </div>
+        </div>
+        <div class="contact-form-box">
+          <h3 style="font-family:var(--font-display);font-size:20px;color:var(--white);margin-bottom:20px;">Send a Message</h3>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="contact-name" placeholder="John Smith" />
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="contact-email" placeholder="john@example.com" />
+          </div>
+          <div class="form-group">
+            <label>Subject</label>
+            <select id="contact-subject">
+              <option>Account Inquiry</option>
+              <option>Deposit Issue</option>
+              <option>Withdrawal Request</option>
+              <option>Investment Plans</option>
+              <option>Technical Support</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Message</label>
+            <textarea id="contact-msg" placeholder="Describe your question or issue…"></textarea>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="submitContact()">Send Message</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="nav-logo" style="margin-bottom:12px;">
+          <div class="logo-icon">💹</div>
+          Express<span style="color:var(--blue)">-Group</span>
+        </div>
+        <p>A structured investment platform offering daily returns through diversified crypto portfolio management and proprietary trading algorithms.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <a onclick="scrollToSection('plans-section')">Investment Plans</a>
+        <a onclick="scrollToSection('market-section')">Live Markets</a>
+        <a onclick="showPage('register')">Get Started</a>
+        <a onclick="showPage('login')">Sign In</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a onclick="scrollToSection('about-section')">About Us</a>
+        <a>Our Team</a>
+        <a>Careers</a>
+        <a onclick="scrollToSection('contact-section')">Contact</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a>Terms of Service</a>
+        <a>Privacy Policy</a>
+        <a>Risk Disclosure</a>
+        <a>AML Policy</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 Express-Group Investment Ltd. All rights reserved.</p>
+      <p style="color:var(--gray-2);">Regulated · Secure · Transparent</p>
+    </div>
+    <p class="disclaimer">Investment involves risk. Past performance is not indicative of future results. The value of your investment may go down as well as up. Please ensure you fully understand the risks before investing. Express-Group Investment does not provide financial advice.</p>
+  </footer>
+
+  <!-- Smartsupp Live Chat Widget -->
+  <script type="text/javascript">
+    var _smartsupp = _smartsupp || {};
+    _smartsupp.key = '6a3a143555a603b4d39ca03eb293aa7d2aa74ead';
+    window.smartsupp||(function(d) {
+      var s,c,o=window.smartsupp=function(){ o._.push(arguments)};o._=[];
+      s=d.getElementsByTagName('script')[0];c=d.createElement('script');
+      c.type='text/javascript';c.charset='utf-8';c.async=true;
+      c.src='https://www.smartsuppchat.com/loader.js?';s.parentNode.insertBefore(c,s);
+    })(document);
+  </script>
+</div>
+
+<!-- ==================== LOGIN PAGE ==================== -->
+<div id="login-page" class="page">
+  <div class="auth-page">
+    <div class="auth-bg"></div>
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="nav-logo" onclick="showPage('home')" style="justify-content:center;">
+          <div class="logo-icon">💹</div>
+          Express<span style="color:var(--blue)">-Group</span>
+        </div>
+      </div>
+      <div class="auth-title">Welcome Back</div>
+      <div class="auth-sub">Sign in to your investment account</div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="login-email" placeholder="you@example.com" />
+        <div class="error-msg" id="login-email-err">Please enter a valid email.</div>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" />
+        <div class="error-msg" id="login-pass-err">Password must be at least 6 characters.</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin:-8px 0 16px;">
+        <a style="font-size:13px;color:var(--blue);text-decoration:none;cursor:pointer;" onclick="showPage('forgot-password')">Forgot password?</a>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="doLogin()">Sign In</button>
+      <div class="auth-switch">Don't have an account? <a onclick="showPage('register')">Create one</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== REGISTER PAGE ==================== -->
+<div id="register-page" class="page">
+  <div class="auth-page">
+    <div class="auth-bg"></div>
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="nav-logo" onclick="showPage('home')" style="justify-content:center;">
+          <div class="logo-icon">💹</div>
+          Express<span style="color:var(--blue)">-Group</span>
+        </div>
+      </div>
+      <div class="auth-title">Create Your Account</div>
+      <div class="auth-sub">Join 12,400+ investors growing their wealth daily</div>
+      <div class="referral-banner" id="ref-banner" style="display:none;">
+        🎉 You were referred! Your referrer earns 10% on your first deposit.
+      </div>
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="John Smith" />
+        <div class="error-msg" id="reg-name-err">Name is required.</div>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="reg-email" placeholder="you@example.com" />
+        <div class="error-msg" id="reg-email-err">Enter a valid email.</div>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-pass" placeholder="Min. 8 characters" />
+        <div class="error-msg" id="reg-pass-err">Password must be 8+ characters.</div>
+      </div>
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <input type="password" id="reg-confirm" placeholder="Repeat password" />
+        <div class="error-msg" id="reg-confirm-err">Passwords do not match.</div>
+      </div>
+      <div class="form-group">
+        <label>Referral Code (optional)</label>
+        <input type="text" id="reg-referral" placeholder="e.g. REF-ABC123" />
+      </div>
+      <div style="font-size:12px;color:var(--gray-2);margin-bottom:16px;line-height:1.6;">
+        By creating an account you agree to our <a style="color:var(--blue)">Terms of Service</a> and <a style="color:var(--blue)">Privacy Policy</a>.
+      </div>
+      <button class="btn btn-primary btn-block" onclick="doRegister()">Create Account</button>
+      <div class="auth-switch">Already have an account? <a onclick="showPage('login')">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DASHBOARD ==================== -->
+<div id="dashboard-page" class="page">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="nav-logo" onclick="showPage('home')">
+        <div class="logo-icon">💹</div>
+        Express<span style="color:var(--blue)">-Group</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Main</div>
+      <div class="nav-item active" onclick="showDashPanel('overview')">
+        <span class="nav-item-icon">📊</span> Overview
+      </div>
+      <div class="nav-item" onclick="showDashPanel('deposit')">
+        <span class="nav-item-icon">💰</span> Deposit
+      </div>
+      <div class="nav-item" onclick="showDashPanel('withdraw')">
+        <span class="nav-item-icon">💸</span> Withdraw
+      </div>
+      <div class="nav-item" onclick="showDashPanel('history')">
+        <span class="nav-item-icon">📋</span> Transactions
+      </div>
+      <div class="sidebar-section" style="margin-top:8px;">Account</div>
+      <div class="nav-item" onclick="showDashPanel('referral')">
+        <span class="nav-item-icon">🔗</span> Referral Program
+      </div>
+      <div class="nav-item" onclick="showDashPanel('profile')">
+        <span class="nav-item-icon">👤</span> Profile
+      </div>
+      <div class="nav-item" onclick="showDashPanel('security')">
+        <span class="nav-item-icon">🔒</span> Security
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar" id="user-avatar-init">JD</div>
+        <div>
+          <div class="user-name" id="sidebar-username">John Doe</div>
+          <div class="user-plan" id="sidebar-plan">Core Plan</div>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm btn-block" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="dash-main">
+    <div class="dash-header">
+      <div class="dash-header-left">
+        <button class="sidebar-toggle" onclick="openSidebar()">☰</button>
+        <div class="dash-title" id="dash-panel-title">Financial Overview</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="font-size:13px;color:var(--gray);" id="dash-date"></div>
+        <div class="user-avatar" id="dash-avatar" style="width:32px;height:32px;font-size:12px;">JD</div>
+      </div>
+    </div>
+
+    <div class="dash-content">
+
+      <!-- OVERVIEW PANEL -->
+      <div class="dash-panel active" id="panel-overview">
+        <!-- Plan Status -->
+        <div class="plan-status-card" id="plan-status-card">
+          <div class="plan-status-top">
+            <div>
+              <div style="font-size:13px;color:var(--gray);margin-bottom:4px;">Active Plan</div>
+              <div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--white);" id="active-plan-name">Core Plan — 3.5% Daily</div>
+            </div>
+            <div>
+              <span class="status-badge active">Active</span>
+            </div>
+          </div>
+          <div class="plan-progress">
+            <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--gray);">
+              <span>Progress: <strong style="color:var(--white);" id="plan-day-label">Day 4 of 10</strong></span>
+              <span id="plan-pct-label">40%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="plan-progress-fill" style="width:40%"></div></div>
+          </div>
+          <div style="font-size:13px;color:var(--gray);margin-top:12px;">Maturity countdown:</div>
+          <div class="countdown-grid" id="countdown-grid">
+            <div class="countdown-box"><div class="countdown-val" id="cd-days">06</div><div class="countdown-label">Days</div></div>
+            <div class="countdown-box"><div class="countdown-val" id="cd-hours">14</div><div class="countdown-label">Hours</div></div>
+            <div class="countdown-box"><div class="countdown-val" id="cd-mins">32</div><div class="countdown-label">Mins</div></div>
+            <div class="countdown-box"><div class="countdown-val" id="cd-secs">08</div><div class="countdown-label">Secs</div></div>
+          </div>
+        </div>
+
+        <!-- Overview Cards -->
+        <div class="overview-cards">
+          <div class="ov-card">
+            <div class="ov-card-top">
+              <div class="ov-label">Total Balance</div>
+              <div class="ov-icon" style="background:rgba(59,130,246,0.1);">💰</div>
+            </div>
+            <div class="ov-value" id="ov-balance">$4,340.00</div>
+            <div class="ov-sub"><span class="ov-change up">+$140.00 today</span></div>
+          </div>
+          <div class="ov-card">
+            <div class="ov-card-top">
+              <div class="ov-label">Active Deposit</div>
+              <div class="ov-icon" style="background:rgba(16,185,129,0.1);">📥</div>
+            </div>
+            <div class="ov-value" id="ov-deposit">$4,000.00</div>
+            <div class="ov-sub">Core Plan — Locked</div>
+          </div>
+          <div class="ov-card">
+            <div class="ov-card-top">
+              <div class="ov-label">Total Earned</div>
+              <div class="ov-icon" style="background:rgba(245,158,11,0.1);">📈</div>
+            </div>
+            <div class="ov-value" id="ov-earned">$340.00</div>
+            <div class="ov-sub"><span class="ov-change up">↑ 3.5%/day</span></div>
+          </div>
+          <div class="ov-card">
+            <div class="ov-card-top">
+              <div class="ov-label">Referral Bonus</div>
+              <div class="ov-icon" style="background:rgba(168,85,247,0.1);">🔗</div>
+            </div>
+            <div class="ov-value" id="ov-referral">$0.00</div>
+            <div class="ov-sub">From 0 referrals</div>
+          </div>
+        </div>
+
+        <!-- Chart + Activity -->
+        <div class="chart-row">
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <div>
+                <div class="dash-card-title">Daily Earnings</div>
+                <div class="dash-card-sub">10-Day Growth Projection</div>
+              </div>
+            </div>
+            <canvas id="earningsChart" height="200"></canvas>
+          </div>
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <div class="dash-card-title">Quick Actions</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <button class="btn btn-primary btn-block" onclick="showDashPanel('deposit')">💰 Make Deposit</button>
+              <button class="btn btn-outline btn-block" onclick="showDashPanel('withdraw')">💸 Request Withdrawal</button>
+              <button class="btn btn-ghost btn-block" onclick="showDashPanel('referral')">🔗 Refer a Friend</button>
+            </div>
+            <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+              <div style="font-size:13px;color:var(--gray);margin-bottom:12px;">Portfolio Split</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;justify-content:space-between;font-size:13px;">
+                  <span>Active Deposit</span><span class="text-white fw-600">92.2%</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;">
+                  <span style="color:var(--gray);">Interest Earned</span><span class="text-green fw-600">7.8%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div class="dash-card-title">Recent Transactions</div>
+            <button class="btn btn-ghost btn-sm" onclick="showDashPanel('history')">View All</button>
+          </div>
+          <div class="table-wrap">
+            <table class="dash-table">
+              <thead>
+                <tr><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr>
+              </thead>
+              <tbody id="recent-tx-body">
+                <tr><td>Deposit (Core)</td><td class="text-green">+$4,000.00</td><td><span class="status-badge active">Active</span></td><td>Jun 09, 2025</td></tr>
+                <tr><td>Daily Interest</td><td class="text-green">+$140.00</td><td><span class="status-badge active">Credited</span></td><td>Jun 13, 2025</td></tr>
+                <tr><td>Daily Interest</td><td class="text-green">+$140.00</td><td><span class="status-badge active">Credited</span></td><td>Jun 12, 2025</td></tr>
+                <tr><td>Daily Interest</td><td class="text-green">+$140.00</td><td><span class="status-badge active">Credited</span></td><td>Jun 11, 2025</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEPOSIT PANEL -->
+      <div class="dash-panel" id="panel-deposit">
+        <div style="max-width:640px;">
+          <h2 style="font-family:var(--font-display);font-size:22px;color:var(--white);margin-bottom:8px;">Make a Deposit</h2>
+          <p style="color:var(--gray);margin-bottom:24px;font-size:14px;">Select a plan and send crypto to the address below. Deposits are confirmed within 30 minutes.</p>
+
+          <div class="dash-card" style="margin-bottom:20px;">
+            <div class="dash-card-title" style="margin-bottom:16px;">Select Plan</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;" id="dep-plan-select">
+              <div class="plan-select-btn active" data-plan="Basic" data-rate="2.5" onclick="selectDepPlan(this)" style="border:1px solid var(--blue);background:var(--blue-glow);border-radius:8px;padding:14px;text-align:center;cursor:pointer;">
+                <div style="font-weight:700;color:var(--white);">Basic</div>
+                <div style="font-size:12px;color:var(--blue);">2.5%/day</div>
+                <div style="font-size:11px;color:var(--gray);margin-top:4px;">$100–$999</div>
+              </div>
+              <div class="plan-select-btn" data-plan="Core" data-rate="3.5" onclick="selectDepPlan(this)" style="border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;cursor:pointer;">
+                <div style="font-weight:700;color:var(--white);">Core</div>
+                <div style="font-size:12px;color:var(--blue);">3.5%/day</div>
+                <div style="font-size:11px;color:var(--gray);margin-top:4px;">$1k–$4,999</div>
+              </div>
+              <div class="plan-select-btn" data-plan="Premium" data-rate="5" onclick="selectDepPlan(this)" style="border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;cursor:pointer;">
+                <div style="font-weight:700;color:var(--white);">Premium</div>
+                <div style="font-size:12px;color:var(--blue);">5%/day</div>
+                <div style="font-size:11px;color:var(--gray);margin-top:4px;">$5,000+</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-card" style="margin-bottom:20px;">
+            <div class="dash-card-title" style="margin-bottom:16px;">Enter Amount</div>
+            <div class="form-group">
+              <label>Deposit Amount (USD equivalent)</label>
+              <input type="number" id="dep-amount" placeholder="e.g. 1000" oninput="calcDeposit()" />
+            </div>
+            <div id="dep-calc" style="background:var(--navy-3);border-radius:8px;padding:16px;font-size:13px;color:var(--gray);display:none;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Daily return:</span><span class="text-green fw-600" id="dep-daily">--</span></div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Total at maturity (10 days):</span><span class="text-white fw-600" id="dep-total">--</span></div>
+              <div style="display:flex;justify-content:space-between;"><span>Profit:</span><span class="text-green fw-600" id="dep-profit">--</span></div>
+            </div>
+          </div>
+
+          <div class="dash-card" style="margin-bottom:20px;">
+            <div class="dash-card-title" style="margin-bottom:16px;">Select Payment Method</div>
+            <div style="display:flex;gap:10px;margin-bottom:16px;">
+              <button class="btn btn-primary btn-sm" id="dep-btc-btn" onclick="selectCrypto('BTC')">₿ Bitcoin (BTC)</button>
+              <button class="btn btn-ghost btn-sm" id="dep-usdt-btn" onclick="selectCrypto('USDT')">₮ Tether (USDT TRC20)</button>
+            </div>
+            <div id="dep-address-section">
+              <div class="form-group">
+                <label id="dep-addr-label">Send BTC to this address:</label>
+                <div class="crypto-address-box" id="dep-address">
+                  bc1p87phcfne4mzcwp60xhs2g8j0sqsmdnufcjq3lvuph6g0jxveks0q5sj6j0
+                  <button class="copy-btn" onclick="copyAddress()">Copy</button>
+                </div>
+              </div>
+              <div class="qr-placeholder">📲</div>
+              <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:8px;padding:12px;font-size:13px;color:var(--gold);">
+                ⚠️ Only send the exact cryptocurrency shown above. Sending the wrong coin will result in permanent loss.
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-card">
+            <div class="dash-card-title" style="margin-bottom:16px;">Confirm After Sending</div>
+            <p style="font-size:13px;color:var(--gray);margin-bottom:16px;">Once you've made your transfer, click below to notify our team. Your deposit will be verified and activated within 30 minutes.</p>
+            <div class="form-group">
+              <label>Transaction Hash / TxID</label>
+              <input type="text" id="dep-txid" placeholder="Paste your transaction hash here" />
+            </div>
+            <button class="btn btn-primary btn-block" onclick="confirmDeposit()">I've Sent My Deposit</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- WITHDRAW PANEL -->
+      <div class="dash-panel" id="panel-withdraw">
+        <div style="max-width:560px;">
+          <h2 style="font-family:var(--font-display);font-size:22px;color:var(--white);margin-bottom:8px;">Withdraw Funds</h2>
+          <p style="color:var(--gray);margin-bottom:24px;font-size:14px;">Withdrawals are processed by our admin team, typically within 24–48 hours after your 10-day lock-up expires.</p>
+          <div class="dash-card" style="background:rgba(239,68,68,0.05);border-color:rgba(239,68,68,0.2);margin-bottom:20px;">
+            <div style="font-size:13px;color:var(--red);">⚠️ Your active plan matures in <strong id="wd-days-left">6 days</strong>. Withdrawal requests submitted before maturity may be rejected.</div>
+          </div>
+          <div class="dash-card">
+            <div class="form-group">
+              <label>Withdrawal Amount (USD)</label>
+              <input type="number" id="wd-amount" placeholder="Enter amount" />
+            </div>
+            <div class="form-group">
+              <label>Withdraw To</label>
+              <select id="wd-crypto">
+                <option value="BTC">Bitcoin (BTC)</option>
+                <option value="USDT">USDT (TRC20)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Wallet Address</label>
+              <input type="text" id="wd-wallet" placeholder="Your receiving wallet address" />
+            </div>
+            <div style="background:var(--navy-3);border-radius:8px;padding:12px;font-size:13px;margin-bottom:16px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--gray)">Available Balance:</span><span class="fw-600" id="wd-avail">$4,340.00</span></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--gray)">Processing Fee:</span><span class="fw-600 text-gold">1.5%</span></div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="submitWithdrawal()">Submit Withdrawal Request</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY PANEL -->
+      <div class="dash-panel" id="panel-history">
+        <h2 style="font-family:var(--font-display);font-size:22px;color:var(--white);margin-bottom:20px;">Transaction History</h2>
+        <div class="dash-card">
+          <div class="table-wrap">
+            <table class="dash-table">
+              <thead><tr><th>Type</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+              <tbody id="tx-history-body">
+                <tr><td>Deposit (Core)</td><td class="text-green">+$4,000.00</td><td>BTC</td><td><span class="status-badge active">Active</span></td><td>Jun 09, 2025</td></tr>
+                <tr><td>Daily Interest</td><td class="text-green">+$140.00</td><td>System</td><td><span class="status-badge approved">Credited</span></td><td>Jun 13, 2025</td></tr>
+                <tr><td>Daily Interest</td><td class="text-green">+$140.00</td><td>System</td><td><span class="status-badge approved">Credited</span></td><td>Jun 12, 2025</td></tr>
+                <tr><td>Daily Interest</td><td class="text-green">+$140.00</td><td>System</td><td><span class="status-badge approved">Credited</span></td><td>Jun 11, 2025</td></tr>
+                <tr><td>Daily Interest</td><td class="text-green">+$140.00</td><td>System</td><td><span class="status-badge approved">Credited</span></td><td>Jun 10, 2025</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- REFERRAL PANEL -->
+      <div class="dash-panel" id="panel-referral">
+        <h2 style="font-family:var(--font-display);font-size:22px;color:var(--white);margin-bottom:20px;">Referral Program</h2>
+        <div class="referral-card" style="margin-bottom:20px;">
+          <div style="font-size:13px;color:var(--blue);margin-bottom:4px;text-transform:uppercase;font-weight:600;letter-spacing:.08em;">Your Referral Bonus</div>
+          <div style="font-family:var(--font-display);font-size:40px;font-weight:700;color:var(--white);">10%</div>
+          <div style="font-size:14px;color:var(--gray);margin-bottom:16px;">Earned automatically on every deposit made by your referrals.</div>
+          <div style="font-size:14px;color:var(--gray);margin-bottom:8px;">Your referral link:</div>
+          <div class="ref-link-box">
+            <input class="ref-link-input" id="ref-link-input" readonly value="https://express-group.invest/ref/USER123" />
+            <button class="btn btn-primary btn-sm" onclick="copyRefLink()">Copy</button>
+          </div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div class="dash-card-title">Referral Stats</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;">
+            <div style="text-align:center;padding:16px;background:var(--navy-3);border-radius:8px;">
+              <div style="font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--white);">0</div>
+              <div style="font-size:13px;color:var(--gray);margin-top:4px;">Total Referrals</div>
+            </div>
+            <div style="text-align:center;padding:16px;background:var(--navy-3);border-radius:8px;">
+              <div style="font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--green);">$0</div>
+              <div style="font-size:13px;color:var(--gray);margin-top:4px;">Total Earned</div>
+            </div>
+            <div style="text-align:center;padding:16px;background:var(--navy-3);border-radius:8px;">
+              <div style="font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--gold);">$0</div>
+              <div style="font-size:13px;color:var(--gray);margin-top:4px;">Pending Bonus</div>
+            </div>
+          </div>
+          <div style="color:var(--gray);font-size:14px;text-align:center;padding:20px;">No referrals yet. Share your link to start earning!</div>
+        </div>
+      </div>
+
+      <!-- PROFILE PANEL -->
+      <div class="dash-panel" id="panel-profile">
+        <h2 style="font-family:var(--font-display);font-size:22px;color:var(--white);margin-bottom:20px;">Profile Settings</h2>
+        <div class="dash-card">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid var(--border);">
+            <div class="user-avatar" style="width:60px;height:60px;font-size:22px;" id="profile-avatar">JD</div>
+            <div>
+              <div style="font-size:18px;font-weight:600;color:var(--white);" id="profile-name-display">John Doe</div>
+              <div style="font-size:14px;color:var(--gray);" id="profile-email-display">john@example.com</div>
+              <div style="font-size:13px;color:var(--blue);margin-top:4px;">Core Plan Member</div>
+            </div>
+          </div>
+          <div class="profile-grid">
+            <div class="form-group"><label>Full Name</label><input type="text" id="prof-name" value="John Doe" /></div>
+            <div class="form-group"><label>Email</label><input type="email" id="prof-email" value="john@example.com" /></div>
+            <div class="form-group"><label>Phone</label><input type="tel" placeholder="+1 234 567 8900" /></div>
+            <div class="form-group"><label>Country</label>
+              <select><option>United States</option><option>United Kingdom</option><option>Philippines</option><option>Nigeria</option><option>Canada</option><option>Australia</option></select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+        </div>
+      </div>
+
+      <!-- SECURITY PANEL -->
+      <div class="dash-panel" id="panel-security">
+        <h2 style="font-family:var(--font-display);font-size:22px;color:var(--white);margin-bottom:20px;">Security Settings</h2>
+        <div class="dash-card" style="max-width:480px;">
+          <div class="dash-card-title" style="margin-bottom:16px;">Change Password</div>
+          <div class="form-group"><label>Current Password</label><input type="password" placeholder="••••••••" /></div>
+          <div class="form-group"><label>New Password</label><input type="password" placeholder="Min. 8 characters" /></div>
+          <div class="form-group"><label>Confirm New Password</label><input type="password" placeholder="Repeat new password" /></div>
+          <button class="btn btn-primary" onclick="toast('Password updated successfully.','success')">Update Password</button>
+        </div>
+        <div class="dash-card" style="max-width:480px;margin-top:16px;">
+          <div class="dash-card-title" style="margin-bottom:8px;">Two-Factor Authentication</div>
+          <div style="font-size:14px;color:var(--gray);margin-bottom:16px;">Add an extra layer of security with 2FA via authenticator app.</div>
+          <button class="btn btn-outline" onclick="toast('2FA setup coming soon.','')">Enable 2FA</button>
+        </div>
+      </div>
+
+    </div><!-- /dash-content -->
+  </div><!-- /dash-main -->
+</div><!-- /dashboard-page -->
+
+<!-- ==================== FORGOT PASSWORD PAGE ==================== -->
+<div id="forgot-password-page" class="page">
+  <div class="auth-page">
+    <div class="auth-bg"></div>
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="nav-logo" onclick="showPage('home')" style="justify-content:center;cursor:pointer;">
+          <div class="logo-icon">💹</div>
+          Express<span style="color:var(--blue)">-Group</span>
+        </div>
+      </div>
+      <div class="auth-title">Reset Your Password</div>
+      <div class="auth-sub">Enter your account email and we'll send you a secure reset link.</div>
+
+      <!-- Step 1: Email input -->
+      <div id="fp-step-1">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="fp-email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')submitForgotPassword()" />
+          <div class="error-msg" id="fp-email-err">Please enter a valid email address.</div>
+        </div>
+        <button class="btn btn-primary btn-block" id="fp-btn" onclick="submitForgotPassword()">Send Reset Link</button>
+      </div>
+
+      <!-- Step 2: Confirmation (shown after submit) -->
+      <div id="fp-step-2" style="display:none;text-align:center;padding:8px 0;">
+        <div style="width:56px;height:56px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px;">✉️</div>
+        <div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--white);margin-bottom:8px;">Check Your Inbox</div>
+        <div style="font-size:14px;color:var(--gray);line-height:1.7;margin-bottom:20px;">
+          If <strong id="fp-sent-email" style="color:var(--text);"></strong> is registered with us, a password reset link is on its way. The link expires in <strong style="color:var(--white);">1 hour</strong>.
+        </div>
+        <div style="font-size:13px;color:var(--gray-2);margin-bottom:20px;">Didn't get it? Check your spam folder or try again.</div>
+        <button class="btn btn-ghost btn-sm" onclick="resetForgotForm()">Try a different email</button>
+      </div>
+
+      <div class="auth-switch" style="margin-top:20px;">
+        Remembered it? <a onclick="showPage('login')">Sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== RESET PASSWORD PAGE ==================== -->
+<div id="reset-password-page" class="page">
+  <div class="auth-page">
+    <div class="auth-bg"></div>
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="nav-logo" onclick="showPage('home')" style="justify-content:center;cursor:pointer;">
+          <div class="logo-icon">💹</div>
+          Express<span style="color:var(--blue)">-Group</span>
+        </div>
+      </div>
+
+      <!-- Valid token: show new password form -->
+      <div id="rp-form">
+        <div class="auth-title">Choose a New Password</div>
+        <div class="auth-sub">Enter a strong password for your account.</div>
+        <input type="hidden" id="rp-token" />
+        <input type="hidden" id="rp-email" />
+        <div class="form-group" style="margin-top:8px;">
+          <label>New Password</label>
+          <input type="password" id="rp-pass" placeholder="Min. 8 characters" />
+          <div class="error-msg" id="rp-pass-err">Password must be at least 8 characters.</div>
+        </div>
+        <div class="form-group">
+          <label>Confirm New Password</label>
+          <input type="password" id="rp-confirm" placeholder="Repeat new password" onkeydown="if(event.key==='Enter')submitResetPassword()" />
+          <div class="error-msg" id="rp-confirm-err">Passwords do not match.</div>
+        </div>
+        <!-- Password strength bar -->
+        <div style="margin:-4px 0 16px;">
+          <div style="display:flex;gap:4px;margin-bottom:4px;" id="rp-strength-bars">
+            <div style="flex:1;height:3px;border-radius:2px;background:var(--navy-4);" id="rpb-1"></div>
+            <div style="flex:1;height:3px;border-radius:2px;background:var(--navy-4);" id="rpb-2"></div>
+            <div style="flex:1;height:3px;border-radius:2px;background:var(--navy-4);" id="rpb-3"></div>
+            <div style="flex:1;height:3px;border-radius:2px;background:var(--navy-4);" id="rpb-4"></div>
+          </div>
+          <div style="font-size:12px;color:var(--gray-2);" id="rp-strength-label"></div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="submitResetPassword()">Update Password</button>
+      </div>
+
+      <!-- Expired / invalid token -->
+      <div id="rp-invalid" style="display:none;text-align:center;padding:8px 0;">
+        <div style="font-size:40px;margin-bottom:16px;">⚠️</div>
+        <div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--white);margin-bottom:8px;">Link Expired or Invalid</div>
+        <div style="font-size:14px;color:var(--gray);line-height:1.7;margin-bottom:20px;">This reset link has expired or already been used. Reset links are valid for 1 hour.</div>
+        <button class="btn btn-primary btn-block" onclick="showPage('forgot-password')">Request a New Link</button>
+      </div>
+
+      <!-- Success state -->
+      <div id="rp-success" style="display:none;text-align:center;padding:8px 0;">
+        <div style="width:56px;height:56px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px;">✅</div>
+        <div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--white);margin-bottom:8px;">Password Updated!</div>
+        <div style="font-size:14px;color:var(--gray);margin-bottom:24px;">Your password has been changed successfully. You can now sign in with your new credentials.</div>
+        <button class="btn btn-primary btn-block" onclick="showPage('login')">Sign In Now</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADMIN PAGE ==================== -->
+<div id="admin-page" class="page">
+
+  <!-- Admin Login -->
+  <div class="admin-login" id="admin-login-screen">
+    <div class="auth-card" style="max-width:380px;">
+      <div style="text-align:center;margin-bottom:24px;">
+        <div style="font-size:32px;margin-bottom:8px;">🛡️</div>
+        <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--white);">Admin Portal</div>
+        <div style="font-size:13px;color:var(--gray);margin-top:6px;">Restricted access. Authorised personnel only.</div>
+      </div>
+      <div class="form-group"><label>Admin Email</label><input type="email" id="admin-email" placeholder="admin email" /></div>
+      <div class="form-group"><label>Admin Password</label><input type="password" id="admin-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAdminLogin()" /></div>
+      <button class="btn btn-primary btn-block" onclick="doAdminLogin()">Access Portal</button>
+    </div>
+  </div>
+
+  <!-- Admin Dashboard (hidden until login) -->
+  <div id="admin-dash" style="display:none;width:100%;min-height:100vh;display:none;flex-direction:row;">
+    <!-- Sidebar -->
+    <div class="admin-sidebar" style="width:220px;background:#080b10;border-right:1px solid var(--border);position:fixed;top:0;bottom:0;left:0;z-index:50;display:flex;flex-direction:column;">
+      <div style="padding:18px 20px 14px;border-bottom:1px solid var(--border);">
+        <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--white);display:flex;align-items:center;gap:8px;">
+          <div style="width:28px;height:28px;background:var(--blue);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;">💹</div>
+          EGI Admin
+        </div>
+        <div style="font-size:10px;font-weight:700;background:rgba(239,68,68,0.12);color:var(--red);border:1px solid rgba(239,68,68,0.25);padding:2px 8px;border-radius:4px;display:inline-block;margin-top:8px;letter-spacing:.06em;">SECURE PORTAL</div>
+      </div>
+      <nav style="flex:1;padding:10px 0;overflow-y:auto;">
+        <div class="nav-item active" id="anav-overview" onclick="showAdminPage('overview')"><span class="nav-item-icon">📊</span> Overview</div>
+        <div class="nav-item" id="anav-deposits" onclick="showAdminPage('deposits')">
+          <span class="nav-item-icon">💰</span> Deposits
+          <span class="nav-badge" id="dep-pending-badge" style="background:var(--gold);color:#000;">0</span>
+        </div>
+        <div class="nav-item" id="anav-withdrawals" onclick="showAdminPage('withdrawals')">
+          <span class="nav-item-icon">💸</span> Withdrawals
+          <span class="nav-badge" id="wd-pending-badge">0</span>
+        </div>
+        <div class="nav-item" id="anav-users" onclick="showAdminPage('users')"><span class="nav-item-icon">👥</span> Users</div>
+      </nav>
+      <div style="padding:14px 16px;border-top:1px solid var(--border);">
+        <div style="font-size:12px;color:var(--gray-2);margin-bottom:10px;" id="admin-logged-as">expressgroupinvest@gmail.com</div>
+        <button class="btn btn-danger btn-sm btn-block" onclick="adminLogout()">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- Main area -->
+    <div style="flex:1;margin-left:220px;background:var(--navy);min-height:100vh;">
+      <!-- Top bar -->
+      <div style="background:#080b10;border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;">
+        <div style="font-family:var(--font-display);font-size:16px;font-weight:600;color:var(--white);" id="admin-page-title">Overview</div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div style="font-size:13px;color:var(--gray);" id="admin-time"></div>
+          <div style="width:8px;height:8px;background:var(--green);border-radius:50%;box-shadow:0 0 6px var(--green);"></div>
+          <span style="font-size:12px;color:var(--green);font-weight:600;">LIVE</span>
+        </div>
+      </div>
+
+      <!-- Pages -->
+      <div style="padding:24px 28px;" id="admin-pages-wrap">
+
+        <!-- ── PAGE: OVERVIEW (/admin) ── -->
+        <div id="apage-overview" class="admin-page-section">
+          <!-- Stat cards -->
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;" id="overview-stat-cards">
+            <div class="admin-card">
+              <div style="font-size:12px;color:var(--gray);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;">Total Users</div>
+              <div style="font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--white);" id="stat-total-users">—</div>
+              <div style="font-size:12px;color:var(--green);margin-top:4px;" id="stat-users-sub"></div>
+            </div>
+            <div class="admin-card">
+              <div style="font-size:12px;color:var(--gray);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;">Total Deposited</div>
+              <div style="font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--white);" id="stat-total-dep">—</div>
+              <div style="font-size:12px;color:var(--green);margin-top:4px;" id="stat-dep-sub"></div>
+            </div>
+            <div class="admin-card" style="cursor:pointer;" onclick="showAdminPage('withdrawals')">
+              <div style="font-size:12px;color:var(--gray);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;">Pending Withdrawals</div>
+              <div style="font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--gold);" id="stat-pend-wd">—</div>
+              <div style="font-size:12px;color:var(--gold);margin-top:4px;">Click to review →</div>
+            </div>
+            <div class="admin-card" style="cursor:pointer;" onclick="showAdminPage('deposits')">
+              <div style="font-size:12px;color:var(--gray);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;">Pending Deposits</div>
+              <div style="font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--gold);" id="stat-pend-dep">—</div>
+              <div style="font-size:12px;color:var(--gold);margin-top:4px;">Click to review →</div>
+            </div>
+          </div>
+
+          <!-- Chart + live queues side by side -->
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px;">
+            <div class="admin-card">
+              <div style="font-size:15px;font-weight:600;color:var(--white);margin-bottom:16px;">Deposits vs Withdrawals (6 months)</div>
+              <canvas id="adminChart" height="130"></canvas>
+            </div>
+            <div class="admin-card" style="display:flex;flex-direction:column;gap:16px;">
+              <div style="font-size:15px;font-weight:600;color:var(--white);">Live Pending Queues</div>
+              <!-- Pending deposits mini list -->
+              <div>
+                <div style="font-size:12px;color:var(--gray);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Deposits Awaiting Approval</div>
+                <div id="overview-dep-queue" style="display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:12px;">
+                <div style="font-size:12px;color:var(--gray);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Withdrawals Awaiting Approval</div>
+                <div id="overview-wd-queue" style="display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent users table -->
+          <div class="admin-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <div style="font-size:15px;font-weight:600;color:var(--white);">Recent Registrations</div>
+              <button class="btn btn-ghost btn-sm" onclick="showAdminPage('users')">View All Users</button>
+            </div>
+            <div class="table-wrap"><table class="dash-table" id="overview-users-table">
+              <thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Balance</th><th>Joined</th><th>Admin</th></tr></thead>
+              <tbody id="overview-users-body"></tbody>
+            </table></div>
+          </div>
+        </div>
+
+        <!-- ── PAGE: DEPOSITS (/admin/deposits) ── -->
+        <div id="apage-deposits" class="admin-page-section" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <h2 style="font-family:var(--font-display);font-size:20px;color:var(--white);">Deposit Management</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="dep-filter" onchange="renderDepositsTable()" style="background:var(--navy-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none;">
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="active">Approved / Active</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <input type="text" id="dep-search" placeholder="Search user or TxID…" oninput="renderDepositsTable()" style="background:var(--navy-2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-size:13px;outline:none;width:220px;" />
+            </div>
+          </div>
+          <!-- Summary strip -->
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;">
+            <div style="background:var(--navy-2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;">
+              <div style="font-size:12px;color:var(--gray);">Total Volume</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--white);" id="dep-stat-vol">—</div>
+            </div>
+            <div style="background:var(--navy-2);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:14px 18px;">
+              <div style="font-size:12px;color:var(--gold);">Pending Review</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--gold);" id="dep-stat-pend">—</div>
+            </div>
+            <div style="background:var(--navy-2);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:14px 18px;">
+              <div style="font-size:12px;color:var(--green);">Approved & Active</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--green);" id="dep-stat-active">—</div>
+            </div>
+          </div>
+          <div class="admin-card">
+            <div class="table-wrap"><table class="dash-table">
+              <thead><tr><th>User</th><th>Plan</th><th>Amount</th><th>Method</th><th>TxID</th><th>Referrer</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="deposits-table-body"></tbody>
+            </table></div>
+          </div>
+        </div>
+
+        <!-- ── PAGE: WITHDRAWALS (/admin/withdrawals) ── -->
+        <div id="apage-withdrawals" class="admin-page-section" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <h2 style="font-family:var(--font-display);font-size:20px;color:var(--white);">Withdrawal Management</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="wd-filter" onchange="renderWithdrawalsTable()" style="background:var(--navy-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none;">
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="paid">Paid</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <input type="text" id="wd-search" placeholder="Search user or wallet…" oninput="renderWithdrawalsTable()" style="background:var(--navy-2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-size:13px;outline:none;width:220px;" />
+            </div>
+          </div>
+          <!-- Summary strip -->
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;">
+            <div style="background:var(--navy-2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;">
+              <div style="font-size:12px;color:var(--gray);">Total Requested</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--white);" id="wd-stat-total">—</div>
+            </div>
+            <div style="background:var(--navy-2);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:14px 18px;">
+              <div style="font-size:12px;color:var(--gold);">Pending</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--gold);" id="wd-stat-pend">—</div>
+            </div>
+            <div style="background:var(--navy-2);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:14px 18px;">
+              <div style="font-size:12px;color:var(--green);">Paid Out</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--green);" id="wd-stat-paid">—</div>
+            </div>
+          </div>
+          <div class="admin-card">
+            <div class="table-wrap"><table class="dash-table">
+              <thead><tr><th>User</th><th>Amount</th><th>Fee</th><th>Net Payout</th><th>Method</th><th>Wallet</th><th>Requested</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="withdrawals-table-body"></tbody>
+            </table></div>
+          </div>
+        </div>
+
+        <!-- ── PAGE: USERS (/admin/users) ── -->
+        <div id="apage-users" class="admin-page-section" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <h2 style="font-family:var(--font-display);font-size:20px;color:var(--white);">User Management</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="user-filter" onchange="renderUsersTable()" style="background:var(--navy-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none;">
+                <option value="all">All Users</option>
+                <option value="active">Active Plan</option>
+                <option value="admin">Admins Only</option>
+                <option value="no-plan">No Active Plan</option>
+              </select>
+              <input type="text" id="user-search" placeholder="Search name or email…" oninput="renderUsersTable()" style="background:var(--navy-2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-size:13px;outline:none;width:220px;" />
+            </div>
+          </div>
+          <!-- Summary strip -->
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">
+            <div style="background:var(--navy-2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;">
+              <div style="font-size:12px;color:var(--gray);">Total Users</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--white);" id="usr-stat-count">—</div>
+            </div>
+            <div style="background:var(--navy-2);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:14px 18px;">
+              <div style="font-size:12px;color:var(--green);">Active Plans</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--green);" id="usr-stat-active">—</div>
+            </div>
+            <div style="background:var(--navy-2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;">
+              <div style="font-size:12px;color:var(--gray);">Total Balances</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--white);" id="usr-stat-bal">—</div>
+            </div>
+            <div style="background:var(--navy-2);border:1px solid rgba(168,85,247,0.3);border-radius:10px;padding:14px 18px;">
+              <div style="font-size:12px;color:#a855f7;">Admin Accounts</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:#a855f7;" id="usr-stat-admins">—</div>
+            </div>
+          </div>
+          <div class="admin-card">
+            <div class="table-wrap"><table class="dash-table">
+              <thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Balance</th><th>Earned</th><th>Referrals</th><th>Status</th><th>Joined</th><th>Admin</th></tr></thead>
+              <tbody id="users-table-body"></tbody>
+            </table></div>
+          </div>
+        </div>
+
+      </div><!-- /admin-pages-wrap -->
+    </div><!-- /admin main -->
+  </div><!-- /admin-dash -->
+</div><!-- /admin-page -->
+
+<!-- ==================== SCRIPTS ==================== -->
+<script>
+// ===== STATE =====
+let currentPage = 'home';
+let currentUser = null;
+let heroSlide = 0;
+let heroInterval;
+let countdownInterval;
+let selectedPlan = 'Basic';
+let selectedCoin = 'BTC';
+let earningsChart = null;
+let adminChart = null;
+
+const heroSlides = [
+  { eyebrow: 'Regulated Investment Platform', title: 'Grow Your Wealth with<br><span class="accent">Expert-Driven</span> Returns', desc: 'Express-Group Investment offers structured daily returns with transparent plans, secure custody, and real-time portfolio tracking — designed for the modern investor.' },
+  { eyebrow: 'Up to 5% Daily Returns', title: 'Your Money Works<br><span class="accent">Every Single Day</span>', desc: 'Three tiered investment plans — Basic, Core, and Premium — each delivering consistent daily interest over a 10-day compounding cycle.' },
+  { eyebrow: 'Secure · Transparent · Reliable', title: 'Institutional Strategies<br><span class="accent">For Every Investor</span>', desc: 'Backed by quant trading algorithms, crypto arbitrage, and DeFi yield farming — all managed by a team with decades of combined financial experience.' }
+];
+
+const BTC_ADDR = 'bc1p87phcfne4mzcwp60xhs2g8j0sqsmdnufcjq3lvuph6g0jxveks0q5sj6j0';
+const USDT_ADDR = 'TRx9kQm4XZbN8cU2Y3JvLpWmEq7sFdR1K'; // placeholder USDT TRC20
+
+// ===== TOAST =====
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = 'toast-msg ' + type;
+  el.textContent = msg;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ===== PAGES =====
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('public-nav').style.display = 'flex';
+  const pg = document.getElementById(name + '-page');
+  if (pg) { pg.classList.add('active'); pg.style.display = ''; }
+  currentPage = name;
+
+  if (name === 'dashboard') {
+    document.getElementById('public-nav').style.display = 'none';
+    initDashboard();
+  } else if (name === 'admin') {
+    document.getElementById('public-nav').style.display = 'none';
+  } else if (name === 'home') {
+    window.scrollTo(0, 0);
+  }
+  window.scrollTo(0, 0);
+}
+
+function scrollToSection(id) {
+  showPage('home');
+  setTimeout(() => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+}
+
+// ===== NAV =====
+function toggleMobileMenu() {
+  document.getElementById('mobile-menu').classList.toggle('open');
+}
+function closeMobileMenu() {
+  document.getElementById('mobile-menu').classList.remove('open');
+}
+
+// ===== HERO SLIDER =====
+function goToSlide(n) {
+  document.querySelectorAll('.hero-slide').forEach((s, i) => s.classList.toggle('active', i === n));
+  document.querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === n));
+  const slide = heroSlides[n];
+  document.getElementById('hero-eyebrow').textContent = slide.eyebrow;
+  document.getElementById('hero-title').innerHTML = slide.title;
+  document.getElementById('hero-desc').textContent = slide.desc;
+  heroSlide = n;
+}
+function startHeroSlider() {
+  heroInterval = setInterval(() => {
+    goToSlide((heroSlide + 1) % heroSlides.length);
+  }, 5000);
+}
+goToSlide(0);
+startHeroSlider();
+
+// ===== CRYPTO PRICES =====
+async function fetchPrices() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,solana,ripple,tether&vs_currencies=usd&include_24hr_change=true');
+    const d = await r.json();
+    const fmt = (n) => '$' + parseFloat(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const chg = (n) => (n >= 0 ? '+' : '') + parseFloat(n).toFixed(2) + '%';
+    const cls = (n) => n >= 0 ? 'up' : 'down';
+
+    const coins = [
+      { el: 't-btc', cel: 'tc-btc', data: d.bitcoin, name: 'Bitcoin', sym: 'BTC', icon: '₿', bg: '#f7931a' },
+      { el: 't-eth', cel: 'tc-eth', data: d.ethereum, name: 'Ethereum', sym: 'ETH', icon: 'Ξ', bg: '#627eea' },
+      { el: 't-bnb', cel: 'tc-bnb', data: d.binancecoin, name: 'BNB', sym: 'BNB', icon: 'B', bg: '#f3ba2f' },
+      { el: 't-sol', cel: 'tc-sol', data: d.solana, name: 'Solana', sym: 'SOL', icon: '◎', bg: '#9945ff' },
+      { el: 't-xrp', cel: 'tc-xrp', data: d.ripple, name: 'XRP', sym: 'XRP', icon: '✕', bg: '#346aa9' },
+    ];
+
+    // Update ticker
+    coins.forEach(c => {
+      const pe = document.getElementById(c.el);
+      const ce = document.getElementById(c.cel);
+      if (pe && c.data) pe.textContent = fmt(c.data.usd);
+      if (ce && c.data) {
+        ce.textContent = chg(c.data.usd_24h_change);
+        ce.className = 'ticker-change ' + cls(c.data.usd_24h_change);
+      }
+    });
+
+    // Market cards
+    const grid = document.getElementById('market-grid');
+    if (grid) {
+      const allCoins = [...coins, { name: 'Tether', sym: 'USDT', icon: '₮', bg: '#26a17b', data: d.tether }];
+      grid.innerHTML = allCoins.map(c => `
+        <div class="market-card">
+          <div class="market-card-top">
+            <div class="market-coin">
+              <div class="coin-icon" style="background:${c.bg}20;color:${c.bg};">${c.icon}</div>
+              <div><div class="coin-name">${c.name}</div><div class="coin-sym">${c.sym}</div></div>
+            </div>
+          </div>
+          <div class="market-price">${c.data ? fmt(c.data.usd) : 'N/A'}</div>
+          <div class="market-change ${c.data ? cls(c.data.usd_24h_change) : ''}">${c.data ? chg(c.data.usd_24h_change) + ' (24h)' : ''}</div>
+          <div class="market-vol">Live · Updated now</div>
+        </div>
+      `).join('');
+    }
+  } catch (e) {
+    console.warn('Price fetch failed, using placeholders');
+    const grid = document.getElementById('market-grid');
+    if (grid) grid.innerHTML = '<div class="loading-coins">Live data unavailable. Please check your connection.</div>';
+  }
+}
+fetchPrices();
+setInterval(fetchPrices, 60000);
+
+// ===== AUTH =====
+const users = JSON.parse(localStorage.getItem('egi_users') || '[]');
+
+// ===== API CLIENT =====
+const API = '/api';
+function getToken() { return localStorage.getItem('egi_token'); }
+function setToken(t) { localStorage.setItem('egi_token', t); }
+function clearToken() { localStorage.removeItem('egi_token'); localStorage.removeItem('egi_user'); }
+
+async function apiFetch(path, opts = {}) {
+  const token = getToken();
+  const res = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...opts.headers },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed.');
+  return data;
+}
+
+async function doRegister() {
+  const name    = document.getElementById('reg-name').value.trim();
+  const email   = document.getElementById('reg-email').value.trim();
+  const pass    = document.getElementById('reg-pass').value;
+  const confirm = document.getElementById('reg-confirm').value;
+  const refCode = document.getElementById('reg-referral').value.trim();
+  let valid = true;
+
+  const setErr = (id, show) => { document.getElementById(id).classList.toggle('show', show); if (show) valid = false; };
+  setErr('reg-name-err', !name);
+  setErr('reg-email-err', !email || !email.includes('@'));
+  setErr('reg-pass-err', pass.length < 8);
+  setErr('reg-confirm-err', pass !== confirm);
+  if (!valid) return;
+
+  try {
+    const data = await apiFetch('/auth/register', { method: 'POST', body: { name, email, password: pass, refCode } });
+    setToken(data.token);
+    currentUser = data.user;
+    localStorage.setItem('egi_user', JSON.stringify(data.user));
+    toast('Account created! Welcome to Express-Group.', 'success');
+    showPage('dashboard');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-password').value;
+  let valid = true;
+  const setErr = (id, show) => { document.getElementById(id).classList.toggle('show', show); if (show) valid = false; };
+  setErr('login-email-err', !email || !email.includes('@'));
+  setErr('login-pass-err', pass.length < 6);
+  if (!valid) return;
+
+  try {
+    const data = await apiFetch('/auth/login', { method: 'POST', body: { email, password: pass } });
+    setToken(data.token);
+    currentUser = data.user;
+    localStorage.setItem('egi_user', JSON.stringify(data.user));
+    if (data.user.isAdmin) { showPage('admin'); return; }
+    toast('Welcome back!', 'success');
+    showPage('dashboard');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+function doLogout() {
+  clearToken();
+  currentUser = null;
+  showPage('home');
+  toast('You have been signed out.', '');
+}
+
+// Auto-login from stored token on page load
+async function tryAutoLogin() {
+  const token = getToken();
+  if (!token) return;
+  try {
+    const user = await apiFetch('/auth/me');
+    currentUser = user;
+    localStorage.setItem('egi_user', JSON.stringify(user));
+  } catch { clearToken(); }
+}
+tryAutoLogin();
+
+// ===== FORGOT PASSWORD =====
+async function submitForgotPassword() {
+  const email = document.getElementById('fp-email').value.trim();
+  const errEl = document.getElementById('fp-email-err');
+  errEl.classList.remove('show');
+  if (!email || !email.includes('@')) { errEl.classList.add('show'); return; }
+
+  const btn = document.getElementById('fp-btn');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+
+  try {
+    await apiFetch('/auth/forgot-password', { method: 'POST', body: { email } });
+    document.getElementById('fp-sent-email').textContent = email;
+    document.getElementById('fp-step-1').style.display = 'none';
+    document.getElementById('fp-step-2').style.display = 'block';
+  } catch (err) {
+    // Still show success state — we never reveal if email exists
+    document.getElementById('fp-sent-email').textContent = email;
+    document.getElementById('fp-step-1').style.display = 'none';
+    document.getElementById('fp-step-2').style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Send Reset Link';
+  }
+}
+
+function resetForgotForm() {
+  document.getElementById('fp-step-1').style.display = 'block';
+  document.getElementById('fp-step-2').style.display = 'none';
+  document.getElementById('fp-email').value = '';
+  document.getElementById('fp-email-err').classList.remove('show');
+}
+
+// ===== RESET PASSWORD =====
+function initResetPage() {
+  // Parse token and email from the URL hash: #/reset-password?token=xxx&email=yyy
+  const hash   = window.location.hash;
+  const qIndex = hash.indexOf('?');
+  if (qIndex === -1) { showResetState('invalid'); return; }
+  const params = new URLSearchParams(hash.slice(qIndex + 1));
+  const token  = params.get('token');
+  const email  = params.get('email');
+  if (!token || !email) { showResetState('invalid'); return; }
+  document.getElementById('rp-token').value = token;
+  document.getElementById('rp-email').value = email;
+  showResetState('form');
+}
+
+function showResetState(state) {
+  ['form','invalid','success'].forEach(s => {
+    const el = document.getElementById('rp-' + s);
+    if (el) el.style.display = s === state ? 'block' : 'none';
+  });
+}
+
+// Password strength indicator
+document.addEventListener('DOMContentLoaded', () => {
+  const passEl = document.getElementById('rp-pass');
+  if (passEl) passEl.addEventListener('input', updatePasswordStrength);
+});
+
+function updatePasswordStrength() {
+  const val = document.getElementById('rp-pass').value;
+  let score = 0;
+  if (val.length >= 8)  score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+
+  const colors  = ['', '#ef4444', '#f59e0b', '#3b82f6', '#10b981'];
+  const labels  = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+  for (let i = 1; i <= 4; i++) {
+    const bar = document.getElementById('rpb-' + i);
+    if (bar) bar.style.background = i <= score ? colors[score] : 'var(--navy-4)';
+  }
+  const lbl = document.getElementById('rp-strength-label');
+  if (lbl) lbl.textContent = val.length ? labels[score] || '' : '';
+  if (lbl) lbl.style.color = colors[score] || 'var(--gray-2)';
+}
+
+async function submitResetPassword() {
+  const pass    = document.getElementById('rp-pass').value;
+  const confirm = document.getElementById('rp-confirm').value;
+  const token   = document.getElementById('rp-token').value;
+  const email   = document.getElementById('rp-email').value;
+  let valid = true;
+
+  const setErr = (id, show) => {
+    document.getElementById(id).classList.toggle('show', show);
+    if (show) valid = false;
+  };
+  setErr('rp-pass-err',    pass.length < 8);
+  setErr('rp-confirm-err', pass !== confirm);
+  if (!valid) return;
+
+  try {
+    await apiFetch('/auth/reset-password', { method: 'POST', body: { email, token, password: pass } });
+    showResetState('success');
+    // Clear token from URL
+    history.replaceState(null, '', window.location.pathname);
+  } catch (err) {
+    if (err.message.includes('invalid') || err.message.includes('expired')) {
+      showResetState('invalid');
+    } else {
+      toast(err.message, 'error');
+    }
+  }
+}
+
+// ===== DASHBOARD =====
+function initDashboard() {
+  const u = currentUser || { name: 'John Doe', email: 'john@example.com', plan: 'Core', balance: 4340, deposit: 4000, earned: 340, referral: 0, refCode: 'REF-USR123' };
+  const initials = u.name.split(' ').map(w => w[0]).join('').substr(0,2).toUpperCase();
+
+  document.getElementById('sidebar-username').textContent = u.name;
+  document.getElementById('sidebar-plan').textContent = u.plan + ' Plan';
+  document.getElementById('user-avatar-init').textContent = initials;
+  document.getElementById('dash-avatar').textContent = initials;
+  document.getElementById('profile-avatar').textContent = initials;
+  document.getElementById('profile-name-display').textContent = u.name;
+  document.getElementById('profile-email-display').textContent = u.email;
+  document.getElementById('prof-name').value = u.name;
+  document.getElementById('prof-email').value = u.email;
+  document.getElementById('ref-link-input').value = 'https://express-group.invest/ref/' + u.refCode;
+
+  document.getElementById('ov-balance').textContent = '$' + (u.balance || 4340).toLocaleString('en-US', {minimumFractionDigits:2});
+  document.getElementById('ov-deposit').textContent = '$' + (u.deposit || 4000).toLocaleString('en-US', {minimumFractionDigits:2});
+  document.getElementById('ov-earned').textContent = '$' + (u.earned || 340).toLocaleString('en-US', {minimumFractionDigits:2});
+  document.getElementById('ov-referral').textContent = '$' + (u.referral || 0).toFixed(2);
+  document.getElementById('wd-avail').textContent = '$' + (u.balance || 4340).toLocaleString('en-US', {minimumFractionDigits:2});
+
+  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+
+  // Countdown
+  startCountdown(6);
+
+  // Chart
+  initEarningsChart();
+}
+
+function showDashPanel(name) {
+  document.querySelectorAll('.dash-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  const titles = { overview: 'Financial Overview', deposit: 'Make a Deposit', withdraw: 'Withdraw Funds', history: 'Transaction History', referral: 'Referral Program', profile: 'Profile Settings', security: 'Security Settings' };
+  document.getElementById('dash-panel-title').textContent = titles[name] || '';
+  event.currentTarget && event.currentTarget.classList.add('active');
+  closeSidebar();
+}
+
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebar-overlay').classList.add('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('show');
+}
+
+function startCountdown(daysLeft) {
+  if (countdownInterval) clearInterval(countdownInterval);
+  let target = new Date();
+  target.setDate(target.getDate() + daysLeft);
+
+  countdownInterval = setInterval(() => {
+    const now = new Date();
+    const diff = target - now;
+    if (diff <= 0) { clearInterval(countdownInterval); return; }
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    document.getElementById('cd-days').textContent = String(d).padStart(2,'0');
+    document.getElementById('cd-hours').textContent = String(h).padStart(2,'0');
+    document.getElementById('cd-mins').textContent = String(m).padStart(2,'0');
+    document.getElementById('cd-secs').textContent = String(s).padStart(2,'0');
+  }, 1000);
+}
+
+function initEarningsChart() {
+  const ctx = document.getElementById('earningsChart');
+  if (!ctx) return;
+  if (earningsChart) earningsChart.destroy();
+  const labels = ['Day 1','Day 2','Day 3','Day 4','Day 5','Day 6','Day 7','Day 8','Day 9','Day 10'];
+  const data = [4000, 4140, 4284.90, 4434.87, 4590.09, 4750.74, 4917.02, 5089.12, 5267.24, 5451.59];
+  earningsChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Portfolio Value ($)',
+        data,
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.08)',
+        tension: 0.4,
+        fill: true,
+        pointBackgroundColor: '#3b82f6',
+        pointRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 11 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 11 }, callback: v => '$' + v.toLocaleString() } }
+      }
+    }
+  });
+}
+
+// ===== DEPOSIT LOGIC =====
+function selectDepPlan(el) {
+  document.querySelectorAll('.plan-select-btn').forEach(b => {
+    b.style.border = '1px solid var(--border)'; b.style.background = '';
+  });
+  el.style.border = '1px solid var(--blue)'; el.style.background = 'var(--blue-glow)';
+  selectedPlan = el.dataset.plan;
+  calcDeposit();
+}
+
+function calcDeposit() {
+  const amt = parseFloat(document.getElementById('dep-amount').value);
+  const rates = { Basic: 2.5, Core: 3.5, Premium: 5 };
+  const rate = rates[selectedPlan] / 100;
+  const calc = document.getElementById('dep-calc');
+  if (!amt || amt <= 0) { calc.style.display = 'none'; return; }
+  calc.style.display = 'block';
+  const daily = amt * rate;
+  const total = amt + (daily * 10);
+  document.getElementById('dep-daily').textContent = '$' + daily.toFixed(2);
+  document.getElementById('dep-total').textContent = '$' + total.toFixed(2);
+  document.getElementById('dep-profit').textContent = '$' + (daily * 10).toFixed(2);
+}
+
+function selectCrypto(coin) {
+  selectedCoin = coin;
+  document.getElementById('dep-btc-btn').className = 'btn btn-sm ' + (coin === 'BTC' ? 'btn-primary' : 'btn-ghost');
+  document.getElementById('dep-usdt-btn').className = 'btn btn-sm ' + (coin === 'USDT' ? 'btn-primary' : 'btn-ghost');
+  document.getElementById('dep-addr-label').textContent = 'Send ' + coin + ' to this address:';
+  document.getElementById('dep-address').childNodes[0].nodeValue = coin === 'BTC' ? BTC_ADDR : USDT_ADDR;
+}
+
+function copyAddress() {
+  const addr = selectedCoin === 'BTC' ? BTC_ADDR : USDT_ADDR;
+  navigator.clipboard.writeText(addr).then(() => toast('Address copied to clipboard.', 'success')).catch(() => toast('Copy failed — please copy manually.', 'error'));
+}
+
+async function confirmDeposit() {
+  const txid = document.getElementById('dep-txid').value.trim();
+  const amt  = document.getElementById('dep-amount').value;
+  if (!amt || parseFloat(amt) <= 0) { toast('Please enter a deposit amount.', 'error'); return; }
+  if (!txid) { toast('Please enter your transaction hash.', 'error'); return; }
+  try {
+    await apiFetch('/deposits', { method: 'POST', body: { plan: selectedPlan, amount: parseFloat(amt), method: selectedCoin, txid } });
+    toast('Deposit submitted! Our team will verify your transaction within 30 minutes.', 'success');
+    document.getElementById('dep-txid').value = '';
+    document.getElementById('dep-amount').value = '';
+    document.getElementById('dep-calc').style.display = 'none';
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function submitWithdrawal() {
+  const amt    = document.getElementById('wd-amount').value;
+  const method = document.getElementById('wd-crypto').value;
+  const wallet = document.getElementById('wd-wallet').value.trim();
+  if (!amt || parseFloat(amt) <= 0) { toast('Enter a valid withdrawal amount.', 'error'); return; }
+  if (!wallet) { toast('Please enter your wallet address.', 'error'); return; }
+  try {
+    await apiFetch('/withdrawals', { method: 'POST', body: { amount: parseFloat(amt), method, wallet } });
+    toast('Withdrawal request submitted. Admin review within 24–48 hours.', 'success');
+    document.getElementById('wd-amount').value = '';
+    document.getElementById('wd-wallet').value = '';
+    // Refresh user balance
+    const user = await apiFetch('/auth/me');
+    document.getElementById('ov-balance').textContent = '$' + user.balance.toLocaleString('en-US',{minimumFractionDigits:2});
+    document.getElementById('wd-avail').textContent   = '$' + user.balance.toLocaleString('en-US',{minimumFractionDigits:2});
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+function copyRefLink() {
+  const link = document.getElementById('ref-link-input').value;
+  navigator.clipboard.writeText(link).then(() => toast('Referral link copied!', 'success')).catch(() => toast('Copy failed.', 'error'));
+}
+
+function saveProfile() { toast('Profile saved successfully.', 'success'); }
+
+// ===== CONTACT =====
+function submitContact() {
+  const name = document.getElementById('contact-name').value.trim();
+  const email = document.getElementById('contact-email').value.trim();
+  const msg = document.getElementById('contact-msg').value.trim();
+  if (!name || !email || !msg) { toast('Please fill in all fields.', 'error'); return; }
+  toast('Message sent! We\'ll respond within 1–3 hours.', 'success');
+  document.getElementById('contact-name').value = '';
+  document.getElementById('contact-email').value = '';
+  document.getElementById('contact-msg').value = '';
+}
+
+// ===== API CLIENT =====
+const API = '/api';
+function getToken() { return localStorage.getItem('egi_token'); }
+function setToken(t) { localStorage.setItem('egi_token', t); }
+function clearToken() { localStorage.removeItem('egi_token'); localStorage.removeItem('egi_user'); }
+
+async function apiFetch(path, opts = {}) {
+  const token = getToken();
+  const res = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...opts.headers },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed.');
+  return data;
+}
+
+// ===== ADMIN AUTH =====
+async function doAdminLogin() {
+  const email = document.getElementById('admin-email').value;
+  const pass  = document.getElementById('admin-pass').value;
+  try {
+    const data = await apiFetch('/auth/login', { method: 'POST', body: { email, password: pass } });
+    if (!data.user.isAdmin) { toast('You do not have admin access.', 'error'); return; }
+    setToken(data.token);
+    currentUser = data.user;
+    document.getElementById('admin-login-screen').style.display = 'none';
+    const dash = document.getElementById('admin-dash');
+    dash.style.display = 'flex';
+    dash.style.flexDirection = 'row';
+    updateAdminTime();
+    setInterval(updateAdminTime, 1000);
+    showAdminPage('overview');
+    toast('Admin access granted. Welcome.', 'success');
+  } catch (err) { toast(err.message || 'Invalid credentials.', 'error'); }
+}
+
+function adminLogout() {
+  clearToken(); currentUser = null;
+  document.getElementById('admin-login-screen').style.display = 'flex';
+  document.getElementById('admin-dash').style.display = 'none';
+  document.getElementById('admin-email').value = '';
+  document.getElementById('admin-pass').value  = '';
+  showPage('home');
+}
+
+function updateAdminTime() {
+  const el = document.getElementById('admin-time');
+  if (el) el.textContent = new Date().toLocaleString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit', month:'short', day:'numeric' });
+}
+
+// ===== ADMIN ROUTING =====
+let currentAdminPage = 'overview';
+function showAdminPage(page) {
+  currentAdminPage = page;
+  document.querySelectorAll('.admin-page-section').forEach(s => s.style.display = 'none');
+  document.querySelectorAll('[id^="anav-"]').forEach(n => n.classList.remove('active'));
+  const section = document.getElementById('apage-' + page);
+  if (section) section.style.display = 'block';
+  const navEl = document.getElementById('anav-' + page);
+  if (navEl) navEl.classList.add('active');
+  const titles = { overview:'Overview  ·  /admin', deposits:'Deposit Management  ·  /admin/deposits', withdrawals:'Withdrawal Management  ·  /admin/withdrawals', users:'User Management  ·  /admin/users' };
+  const titleEl = document.getElementById('admin-page-title');
+  if (titleEl) titleEl.textContent = titles[page] || page;
+  const routes = { overview:'#/admin', deposits:'#/admin/deposits', withdrawals:'#/admin/withdrawals', users:'#/admin/users' };
+  history.replaceState(null, '', routes[page] || '#/admin');
+  if (page === 'overview')    renderOverview();
+  if (page === 'deposits')    renderDepositsTable();
+  if (page === 'withdrawals') renderWithdrawalsTable();
+  if (page === 'users')       renderUsersTable();
+}
+
+// ── Helpers ──
+const $fmt = n => '$' + parseFloat(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $badge = (status) => {
+  const map   = { pending:'pending', active:'active', approved:'approved', paid:'approved', rejected:'rejected', matured:'completed', 'no-plan':'completed' };
+  const label = { pending:'Pending', active:'Active', approved:'Approved', paid:'Paid', rejected:'Rejected', matured:'Matured', 'no-plan':'No Plan' };
+  return `<span class="status-badge ${map[status]||'pending'}">${label[status]||status}</span>`;
+};
+function updateBadges(pendDep=0, pendWd=0) {
+  const db = document.getElementById('dep-pending-badge'); if(db) db.textContent = pendDep;
+  const wb = document.getElementById('wd-pending-badge');  if(wb) wb.textContent = pendWd;
+}
+
+// ── Overview ──
+async function renderOverview() {
+  try {
+    const [stats, deposits, withdrawals, users] = await Promise.all([
+      apiFetch('/admin/stats'), apiFetch('/deposits'), apiFetch('/withdrawals'), apiFetch('/admin/users'),
+    ]);
+    const set = (id,v) => { const el=document.getElementById(id); if(el) el.textContent=v; };
+    set('stat-total-users', stats.totalUsers);
+    set('stat-users-sub',   '+' + users.filter(u=>{ const d=new Date(u.createdAt); return d.getMonth()===new Date().getMonth(); }).length + ' this month');
+    set('stat-total-dep',   $fmt(stats.totalDeposited));
+    set('stat-dep-sub',     stats.activePlans + ' active investments');
+    set('stat-pend-wd',     stats.pendingWd);
+    set('stat-pend-dep',    stats.pendingDeposits);
+    updateBadges(stats.pendingDeposits, stats.pendingWd);
+
+    const depQ = document.getElementById('overview-dep-queue');
+    const pendDeps = deposits.filter(d=>d.status==='pending');
+    if (depQ) depQ.innerHTML = pendDeps.length ? pendDeps.map(d=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--navy-3);border-radius:6px;padding:8px 10px;font-size:12px;">
+        <span style="color:var(--white);font-weight:500;">${d.user?.name||'—'}</span>
+        <span style="color:var(--green);font-weight:600;">${$fmt(d.amount)}</span>
+        <button class="btn btn-success btn-sm" style="padding:4px 10px;font-size:11px;" onclick="approveDeposit('${d._id}')">Approve</button>
+      </div>`).join('') : '<div style="font-size:12px;color:var(--gray-2);text-align:center;padding:8px;">None pending</div>';
+
+    const wdQ = document.getElementById('overview-wd-queue');
+    const pendWds = withdrawals.filter(w=>w.status==='pending');
+    if (wdQ) wdQ.innerHTML = pendWds.length ? pendWds.map(w=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--navy-3);border-radius:6px;padding:8px 10px;font-size:12px;">
+        <span style="color:var(--white);font-weight:500;">${w.user?.name||'—'}</span>
+        <span style="color:var(--gold);font-weight:600;">${$fmt(w.amount)}</span>
+        <button class="btn btn-success btn-sm" style="padding:4px 10px;font-size:11px;" onclick="approveWithdrawal('${w._id}')">Pay</button>
+      </div>`).join('') : '<div style="font-size:12px;color:var(--gray-2);text-align:center;padding:8px;">None pending</div>';
+
+    const tbody = document.getElementById('overview-users-body');
+    if (tbody) tbody.innerHTML = users.slice(0,5).map(u=>`
+      <tr>
+        <td style="font-weight:500;">${u.name}</td>
+        <td style="color:var(--gray);font-size:13px;">${u.email}</td>
+        <td>${u.plan!=='None'?u.plan:'<span style="color:var(--gray-2);">—</span>'}</td>
+        <td class="text-green">${$fmt(u.balance)}</td>
+        <td style="font-size:13px;color:var(--gray);">${new Date(u.createdAt).toLocaleDateString('en-GB',{dateStyle:'medium'})}</td>
+        <td>${u.isAdmin?'<span style="color:#a855f7;font-size:12px;font-weight:600;">ADMIN</span>':'<span style="color:var(--gray-2);font-size:12px;">User</span>'}</td>
+      </tr>`).join('');
+
+    initAdminChart();
+  } catch(err) { console.error('[Admin overview]', err); toast('Failed to load overview.','error'); }
+}
+
+// ── Deposits ──
+async function renderDepositsTable() {
+  try {
+    const deposits = await apiFetch('/deposits');
+    const filter = document.getElementById('dep-filter')?.value || 'all';
+    const search = (document.getElementById('dep-search')?.value || '').toLowerCase();
+    let rows = deposits.filter(d => {
+      if (filter !== 'all' && d.status !== filter) return false;
+      if (search && !(d.user?.name||'').toLowerCase().includes(search) && !d.txid.toLowerCase().includes(search)) return false;
+      return true;
+    });
+    const vol=deposits.reduce((a,d)=>a+d.amount,0), pend=deposits.filter(d=>d.status==='pending').length, active=deposits.filter(d=>d.status==='active').length;
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    set('dep-stat-vol',$fmt(vol)); set('dep-stat-pend',pend+' deposit'+(pend!==1?'s':'')); set('dep-stat-active',active+' deposit'+(active!==1?'s':''));
+    const tbody = document.getElementById('deposits-table-body');
+    if (!tbody) return;
+    tbody.innerHTML = rows.length ? rows.map(d=>`<tr>
+      <td style="font-weight:500;">${d.user?.name||'—'}</td><td>${d.plan}</td>
+      <td class="text-green fw-600">${$fmt(d.amount)}</td><td>${d.method}</td>
+      <td style="font-family:monospace;font-size:12px;color:var(--gray);">${d.txid}</td>
+      <td style="font-size:12px;">${d.referrerId?`<span style="color:#a855f7;">${d.referrerId.name||'Yes'}</span>`:'<span style="color:var(--gray-2);">—</span>'}</td>
+      <td style="font-size:13px;color:var(--gray);">${new Date(d.createdAt).toLocaleDateString('en-GB',{dateStyle:'medium'})}</td>
+      <td>${$badge(d.status)}</td>
+      <td>${d.status==='pending'?`<div style="display:flex;gap:6px;"><button class="btn btn-success btn-sm" onclick="approveDeposit('${d._id}')">Approve</button><button class="btn btn-danger btn-sm" onclick="rejectDeposit('${d._id}')">Reject</button></div>`:`<span style="font-size:12px;color:var(--gray-2);">${d.status==='active'?'✓ Active':d.status==='matured'?'✓ Matured':'✗ Rejected'}</span>`}</td>
+    </tr>`).join('') : `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--gray-2);">No deposits match this filter.</td></tr>`;
+  } catch(err) { toast('Failed to load deposits.','error'); }
+}
+async function approveDeposit(id) {
+  try { const r=await apiFetch('/deposits/'+id+'/approve',{method:'PATCH'}); toast('✓ '+r.message,'success'); renderDepositsTable(); renderOverview(); } catch(e){toast(e.message,'error');}
+}
+async function rejectDeposit(id) {
+  try { const r=await apiFetch('/deposits/'+id+'/reject',{method:'PATCH'}); toast('✗ '+r.message,''); renderDepositsTable(); renderOverview(); } catch(e){toast(e.message,'error');}
+}
+
+// ── Withdrawals ──
+async function renderWithdrawalsTable() {
+  try {
+    const withdrawals = await apiFetch('/withdrawals');
+    const filter = document.getElementById('wd-filter')?.value || 'all';
+    const search = (document.getElementById('wd-search')?.value || '').toLowerCase();
+    let rows = withdrawals.filter(w => {
+      if (filter !== 'all' && w.status !== filter) return false;
+      if (search && !(w.user?.name||'').toLowerCase().includes(search) && !w.wallet.toLowerCase().includes(search)) return false;
+      return true;
+    });
+    const total=withdrawals.reduce((a,w)=>a+w.amount,0), pend=withdrawals.filter(w=>w.status==='pending').length, paid=withdrawals.filter(w=>w.status==='paid').reduce((a,w)=>a+w.amount,0);
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    set('wd-stat-total',$fmt(total)); set('wd-stat-pend',pend+' pending'); set('wd-stat-paid',$fmt(paid));
+    const tbody = document.getElementById('withdrawals-table-body');
+    if (!tbody) return;
+    tbody.innerHTML = rows.length ? rows.map(w=>`<tr>
+      <td style="font-weight:500;">${w.user?.name||'—'}</td>
+      <td class="fw-600">${$fmt(w.amount)}</td><td style="color:var(--gold);font-size:13px;">${$fmt(w.fee)}</td>
+      <td class="text-green fw-600">${$fmt(w.net)}</td><td>${w.method}</td>
+      <td style="font-family:monospace;font-size:12px;color:var(--gray);max-width:120px;overflow:hidden;text-overflow:ellipsis;">${w.wallet}</td>
+      <td style="font-size:13px;color:var(--gray);">${new Date(w.createdAt).toLocaleDateString('en-GB',{dateStyle:'medium'})}</td>
+      <td>${$badge(w.status)}</td>
+      <td>${w.status==='pending'?`<div style="display:flex;gap:6px;"><button class="btn btn-success btn-sm" onclick="approveWithdrawal('${w._id}')">Mark Paid</button><button class="btn btn-danger btn-sm" onclick="rejectWithdrawal('${w._id}')">Reject</button></div>`:`<span style="font-size:12px;color:var(--gray-2);">${w.status==='paid'?'✓ Paid':'✗ Rejected'}</span>`}</td>
+    </tr>`).join('') : `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--gray-2);">No withdrawals match this filter.</td></tr>`;
+  } catch(err) { toast('Failed to load withdrawals.','error'); }
+}
+async function approveWithdrawal(id) {
+  try { const r=await apiFetch('/withdrawals/'+id+'/approve',{method:'PATCH'}); toast('✓ '+r.message,'success'); renderWithdrawalsTable(); renderOverview(); } catch(e){toast(e.message,'error');}
+}
+async function rejectWithdrawal(id) {
+  try { const r=await apiFetch('/withdrawals/'+id+'/reject',{method:'PATCH'}); toast('✗ '+r.message,''); renderWithdrawalsTable(); renderOverview(); } catch(e){toast(e.message,'error');}
+}
+
+// ── Users ──
+async function renderUsersTable() {
+  try {
+    const users = await apiFetch('/admin/users');
+    const filter = document.getElementById('user-filter')?.value || 'all';
+    const search = (document.getElementById('user-search')?.value || '').toLowerCase();
+    let rows = users.filter(u => {
+      if (filter==='active'  && u.plan==='None') return false;
+      if (filter==='admin'   && !u.isAdmin) return false;
+      if (filter==='no-plan' && u.plan!=='None') return false;
+      if (search && !u.name.toLowerCase().includes(search) && !u.email.toLowerCase().includes(search)) return false;
+      return true;
+    });
+    const totalBal=users.reduce((a,u)=>a+u.balance,0);
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    set('usr-stat-count',users.length); set('usr-stat-active',users.filter(u=>u.plan!=='None').length);
+    set('usr-stat-bal',$fmt(totalBal)); set('usr-stat-admins',users.filter(u=>u.isAdmin).length);
+    const tbody = document.getElementById('users-table-body');
+    if (!tbody) return;
+    tbody.innerHTML = rows.length ? rows.map(u=>`<tr>
+      <td style="font-weight:500;">${u.name}</td><td style="color:var(--gray);font-size:13px;">${u.email}</td>
+      <td>${u.plan!=='None'?u.plan:'<span style="color:var(--gray-2);">—</span>'}</td>
+      <td class="text-green fw-600">${$fmt(u.balance)}</td><td style="color:var(--gold);">${$fmt(u.totalEarned)}</td>
+      <td style="text-align:center;">${u.referralCount}</td>
+      <td>${u.plan!=='None'?$badge('active'):$badge('no-plan')}</td>
+      <td style="font-size:13px;color:var(--gray);">${new Date(u.createdAt).toLocaleDateString('en-GB',{dateStyle:'medium'})}</td>
+      <td><button class="btn btn-sm ${u.isAdmin?'btn-danger':'btn-outline'}" onclick="toggleAdmin('${u._id}')" style="font-size:11px;padding:5px 10px;">${u.isAdmin?'Revoke Admin':'Make Admin'}</button></td>
+    </tr>`).join('') : `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--gray-2);">No users match this filter.</td></tr>`;
+  } catch(err) { toast('Failed to load users.','error'); }
+}
+async function toggleAdmin(id) {
+  try { const r=await apiFetch('/admin/users/'+id+'/toggle-admin',{method:'PATCH'}); toast(r.message,r.isAdmin?'success':''); renderUsersTable(); renderOverview(); } catch(e){toast(e.message,'error');}
+}
+
+// ── Chart ──
+function initAdminChart() {
+  const ctx = document.getElementById('adminChart');
+  if (!ctx) return;
+  if (adminChart) adminChart.destroy();
+  adminChart = new Chart(ctx, {
+    type:'bar', data:{ labels:['Jan','Feb','Mar','Apr','May','Jun'], datasets:[
+      { label:'Deposits ($k)', data:[280,310,390,440,520,620], backgroundColor:'rgba(59,130,246,0.7)', borderRadius:5 },
+      { label:'Withdrawals ($k)', data:[80,100,140,160,200,240], backgroundColor:'rgba(239,68,68,0.4)', borderRadius:5 }
+    ]},
+    options:{ responsive:true, plugins:{legend:{labels:{color:'#94a3b8',font:{size:12}}}},
+      scales:{ x:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#64748b'}}, y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#64748b',callback:v=>'$'+v+'k'}} } }
+  });
+}
+
+// ── Route handler ──
+function checkRoute() {
+  const hash = window.location.hash;
+  if (hash === '#/admin' || hash.startsWith('#/admin')) {
+    showPage('admin');
+  } else if (hash.startsWith('#/reset-password')) {
+    showPage('reset-password');
+    initResetPage();
+  }
+}
+window.addEventListener('hashchange', checkRoute);
+checkRoute();
+
+</body>
+</html>
